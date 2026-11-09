@@ -179,12 +179,42 @@ local function update_tooling_files(program_name, target_dir)
   end
 end
 
--- Where a new project directory goes: inside QUICKS_DIR if set, else the cwd.
-local function get_target_dir(dir_name)
-  if OUTPUT then
-    return path_join(OUTPUT, dir_name)
+-- Splits "a/b/name" into the parent directories "a/b" and the project name.
+-- Both / and \ separate directories. Returns nil and a message when the path
+-- could escape the output directory.
+local function split_project_path(input)
+  if input:find("^[/\\]") or (is_windows() and input:find("^%a:")) then
+    return nil, "Use a path relative to the output directory: " .. input
   end
-  return dir_name
+
+  local parts = {}
+  for part in input:gmatch("[^/\\]+") do
+    if part == ".." then
+      return nil, "'..' is not allowed in the project path: " .. input
+    elseif part ~= "." then
+      parts[#parts + 1] = part
+    end
+  end
+  if #parts == 0 then
+    return nil, "Empty project name"
+  end
+
+  local name = table.remove(parts)
+  return path_join(table.unpack(parts)), name
+end
+
+-- Where a new project directory goes: QUICKS_DIR (else the cwd), then the
+-- parent directories, then the project directory.
+local function get_target_dir(parent, dir_name)
+  local parts = {}
+  if OUTPUT then
+    parts[#parts + 1] = OUTPUT
+  end
+  if parent ~= "" then
+    parts[#parts + 1] = parent
+  end
+  parts[#parts + 1] = dir_name
+  return path_join(table.unpack(parts))
 end
 
 -- Fails early with a clear message instead of a cryptic copy error.
@@ -218,9 +248,9 @@ local function set_package_name(target_dir, name)
   end
 end
 
-local function create_astro_project(site_name)
+local function create_astro_project(site_name, parent)
   local kebab_name = to_kebab_case(site_name)
-  local dir_name = get_target_dir(kebab_name)
+  local dir_name = get_target_dir(parent, kebab_name)
 
   if path_exists(dir_name) then
     print("Directory '" .. dir_name .. "' already exists")
@@ -353,6 +383,7 @@ local function process_c_cpp_template(program_name, language, target_dir)
 end
 
 local USAGE = "Usage: lua quick.lua <language> <program_name>\n"
+  .. "  <program_name> may be a path such as a/b/name, only 'name' is the project\n"
   .. "Supported languages: c, cpp, cs, cs-file, ts, astro"
 
 local function quick(language, program_name)
@@ -382,13 +413,21 @@ local function quick(language, program_name)
     return
   end
 
+  -- Only the last part is the project name, the rest are parent directories
+  local parent, name = split_project_path(program_name)
+  if not parent then
+    print(name)
+    return
+  end
+  program_name = name
+
   -- Handle Astro: program_name is treated as the site name
   if language == "astro" then
-    create_astro_project(program_name)
+    create_astro_project(program_name, parent)
     return
   end
 
-  local target_dir = get_target_dir(program_name)
+  local target_dir = get_target_dir(parent, program_name)
 
   -- Check if directory already exists
   if path_exists(target_dir) then
