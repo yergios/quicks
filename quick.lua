@@ -278,6 +278,8 @@ local function create_astro_project(site_name, parent)
     path_join(dir_name, "astro.config.mjs"),
     path_join(dir_name, "src", "layouts", "Layout.astro"),
     path_join(dir_name, "src", "pages", "index.astro"),
+    path_join(dir_name, "public", "robots.txt"),
+    path_join(dir_name, "README.md"),
   }
 
   for _, file_path in ipairs(files_to_update) do

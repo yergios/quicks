@@ -78,35 +78,51 @@ local function find_source_files()
   return sources
 end
 
-local function get_compiler()
+local function has_cpp_sources(sources)
+  for _, source in ipairs(sources) do
+    if source:find("%.cpp$") then
+      return true
+    end
+  end
+  return false
+end
+
+-- gcc cannot link the C++ standard library, so C++ sources need g++
+local function get_compiler(is_cpp)
   -- ">nul" on Linux would create a file named "nul" instead of discarding
   local null_device = is_windows() and "nul" or "/dev/null"
   local cl_check = is_windows()
     and os.execute("cl >" .. null_device .. " 2>&1")
-  local gcc_check = os.execute("gcc --version >" .. null_device .. " 2>&1")
+  local gnu = is_cpp and "g++" or "gcc"
+  local gnu_check = os.execute(gnu .. " --version >" .. null_device .. " 2>&1")
 
   if cl_check then
     return "cl"
-  elseif gcc_check then
-    return "gcc"
+  elseif gnu_check then
+    return gnu
   else
-    print("No suitable compiler found (tried cl and gcc)")
+    print("No suitable compiler found (tried cl and " .. gnu .. ")")
     os.exit(1)
   end
 end
 
-local function get_compiler_flags(compiler)
+local function get_compiler_flags(compiler, is_cpp)
   if compiler == "cl" then
+    -- cl picks the language from the extension, /EHsc enables C++ exceptions
+    local language = is_cpp and "/std:c++20 /EHsc " or ""
     if build_config == "release" then
-      return "/O2 /nologo"
+      return language .. "/O2 /nologo"
     else
-      return "/Zi /FS /Od /nologo"
+      return language .. "/Zi /FS /Od /nologo"
     end
   else
+    -- g++ compiles any .c files in a mixed project as C++ too
+    local standard = is_cpp and "-std=c++20" or "-std=c99"
+    local warnings = "-Wall -Wextra -Wshadow -pedantic " .. standard
     if build_config == "release" then
-      return "-Wall -Wextra -Wshadow -pedantic -std=c99 -O2 -DNDEBUG"
+      return warnings .. " -O2 -DNDEBUG"
     else
-      return "-Wall -Wextra -Wshadow -pedantic -std=c99 -g -fsanitize=address -DDEBUG"
+      return warnings .. " -g -fsanitize=address -DDEBUG"
     end
   end
 end
@@ -135,10 +151,11 @@ end
 
 local function build()
   local outdir = get_outdir()
-  local compiler = get_compiler()
-  local flags = get_compiler_flags(compiler)
-  local includes = get_includes(compiler)
   local sources = find_source_files()
+  local is_cpp = has_cpp_sources(sources)
+  local compiler = get_compiler(is_cpp)
+  local flags = get_compiler_flags(compiler, is_cpp)
+  local includes = get_includes(compiler)
 
   if #sources == 0 then
     print("No source files found in src directory")
