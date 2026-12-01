@@ -1,8 +1,1 @@
-c/build
-
-ts/dist
-ts/types
-
-**/node_modules
 **/pnpm-lock.yaml
-

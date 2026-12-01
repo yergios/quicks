@@ -11,11 +11,11 @@ quick <language> <name>
 
 | Create                | You get                                  | Then, inside the project                 |
 | --------------------- | ---------------------------------------- | ---------------------------------------- |
-| `quick c hello`       | C99 project with Lua build scripts       | `lua build.lua && lua run.lua`           |
-| `quick cpp hello`     | C++20 project with the same scripts      | `lua build.lua && lua run.lua`           |
+| `quick c hello`       | C99 project with a Lua build script      | `lua build.lua run`                      |
+| `quick cpp hello`     | C++20 project with the same script       | `lua build.lua run`                      |
 | `quick cs hello`      | .NET 10 solution with `src/Hello/`       | `dotnet run --project src/Hello`         |
 | `quick cs-file hello` | Single runnable `hello.cs`               | `dotnet run hello.cs`                    |
-| `quick ts hello`      | TypeScript project                       | `pnpm install && pnpm dev`               |
+| `quick ts hello`      | TypeScript run directly by Node          | `node index.ts`                          |
 | `quick astro "Hello"` | Astro site with Tailwind, Biome, sitemap | `pnpm install`, then see [below](#astro) |
 
 ### Names and paths
@@ -33,13 +33,26 @@ quick astro "My Site"         # ./my-site, domain mysite.com
 ### C and C++
 
 ```sh
-lua build.lua                 # debug build with AddressSanitizer (gcc/g++)
-lua build.lua release         # optimized build
-lua run.lua [args...]         # run the debug build
-lua run.lua release [args...] # run the release build
+lua build.lua                     # debug build with AddressSanitizer (gcc/g++)
+lua build.lua release             # optimized build
+lua build.lua run [args...]       # debug build, then run it
+lua build.lua release run [args...]
 ```
 
-On Windows, `cl` is used when it is on the `PATH`.
+Only `src/hello.c` (or `.cpp`) is compiled. Add more code by `#include`-ing
+other source files from it. On Windows, `cl` is used when it is on the `PATH`.
+
+### TypeScript
+
+Node runs `.ts` files directly, so there is no build step. Syntax that needs
+compiling, such as `enum` and `namespace`, is rejected by the type checker.
+
+```sh
+node index.ts                 # run
+pnpm install                  # once, for the type checker
+pnpm dev                      # run and restart on file changes
+pnpm typecheck                # check types with tsc
+```
 
 ### Astro
 
@@ -81,7 +94,7 @@ Each language also needs its own toolchain:
 | --------------- | ----------------------- |
 | `c`, `cpp`      | gcc and g++, or MSVC    |
 | `cs`, `cs-file` | .NET 10 SDK             |
-| `ts`            | Node.js and pnpm        |
+| `ts`            | Node.js 22.18+ and pnpm |
 | `astro`         | Node.js 22.12+ and pnpm |
 
 ## Configuration

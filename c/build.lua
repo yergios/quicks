@@ -1,201 +1,155 @@
 #!/usr/bin/env lua
 
-local build_config = arg and arg[1] or "debug"
+-- lua build.lua                  debug build
+-- lua build.lua release          optimized build
+-- lua build.lua run a b          debug build, then run it with arguments a b
+-- lua build.lua release run a b  optimized build, then run it
 
--- Configuration: Change this to your project name
+-- Unity build: only src/<PROJECT_NAME>.c or .cpp is compiled. Other source
+-- files are #included from it, so there is no file list to keep up to date.
 local PROJECT_NAME = "quick"
 
-local function is_windows()
-  return package.config:sub(1, 1) == "\\"
-end
+local WINDOWS = package.config:sub(1, 1) == "\\"
+-- ">nul" on Linux would create a file named "nul" instead of discarding
+local NULL = WINDOWS and "nul" or "/dev/null"
 
-local function escape_path(path)
-  if is_windows() then
-    return '"' .. path:gsub('"', "") .. '"'
-  else
-    return '"' .. path:gsub('"', '\\"') .. '"'
-  end
-end
-
-local function path_exists(file)
-  local ok, err, code = os.rename(file, file)
-  if not ok then
-    if code == 13 then
-      -- Permission denied, but it exists
-      return true
-    end
-  end
-  return ok, err
-end
-
-local function create_dir(path)
-  if path_exists(path) then
+local function file_exists(path)
+  local file = io.open(path, "r")
+  if file then
+    file:close()
     return true
-  end
-
-  local mkdir_cmd
-  if is_windows() then
-    mkdir_cmd = "mkdir " .. escape_path(path)
-  else
-    mkdir_cmd = "mkdir -p " .. escape_path(path)
-  end
-
-  local ok, _, code = os.execute(mkdir_cmd)
-  return ok, code
-end
-
-local function get_outdir()
-  if build_config == "release" then
-    return "build/release"
-  else
-    return "build/debug"
-  end
-end
-
-local function find_source_files()
-  local sources = {}
-  local extensions = { "*.c", "*.cpp" }
-
-  for _, ext in ipairs(extensions) do
-    local find_cmd
-    if is_windows() then
-      find_cmd = "dir /b /s src\\" .. ext .. " 2>nul"
-    else
-      find_cmd = 'find src -name "' .. ext .. '" 2>/dev/null'
-    end
-
-    local handle = io.popen(find_cmd)
-    if handle then
-      for line in handle:lines() do
-        if line and line ~= "" then
-          sources[#sources + 1] = line:gsub("\\", "/")
-        end
-      end
-      handle:close()
-    end
-  end
-
-  return sources
-end
-
-local function has_cpp_sources(sources)
-  for _, source in ipairs(sources) do
-    if source:find("%.cpp$") then
-      return true
-    end
   end
   return false
 end
 
--- gcc cannot link the C++ standard library, so C++ sources need g++
-local function get_compiler(is_cpp)
-  -- ">nul" on Linux would create a file named "nul" instead of discarding
-  local null_device = is_windows() and "nul" or "/dev/null"
-  local cl_check = is_windows()
-    and os.execute("cl >" .. null_device .. " 2>&1")
-  local gnu = is_cpp and "g++" or "gcc"
-  local gnu_check = os.execute(gnu .. " --version >" .. null_device .. " 2>&1")
-
-  if cl_check then
-    return "cl"
-  elseif gnu_check then
-    return gnu
-  else
-    print("No suitable compiler found (tried cl and " .. gnu .. ")")
-    os.exit(1)
+local function quote(value)
+  if WINDOWS then
+    -- cmd strips the outer quotes of a command that starts with one, so
+    -- only quote when needed
+    if value:find('[ "]') then
+      return '"' .. (value:gsub('"', '""')) .. '"'
+    end
+    return value
   end
+  return "'" .. (value:gsub("'", "'\\''")) .. "'"
 end
 
-local function get_compiler_flags(compiler, is_cpp)
+local function command_works(command)
+  return os.execute(command .. " >" .. NULL .. " 2>&1")
+end
+
+-- gcc cannot link the C++ standard library, so C++ needs g++
+local function get_compiler(is_cpp)
+  local gnu = is_cpp and "g++" or "gcc"
+  if WINDOWS and command_works("cl") then
+    return "cl"
+  elseif command_works(gnu .. " --version") then
+    return gnu
+  end
+  print("No suitable compiler found (tried " .. (WINDOWS and "cl and " or "") .. gnu .. ")")
+  os.exit(1)
+end
+
+local function get_compile_command(compiler, is_cpp, config, source, outdir)
   if compiler == "cl" then
     -- cl picks the language from the extension, /EHsc enables C++ exceptions
-    local language = is_cpp and "/std:c++20 /EHsc " or ""
-    if build_config == "release" then
-      return language .. "/O2 /nologo"
+    local flags = is_cpp and "/std:c++20 /EHsc " or ""
+    if config == "release" then
+      flags = flags .. "/O2 /nologo"
     else
-      return language .. "/Zi /FS /Od /nologo"
+      flags = flags .. "/Zi /FS /Od /nologo"
     end
-  else
-    -- g++ compiles any .c files in a mixed project as C++ too
-    local standard = is_cpp and "-std=c++20" or "-std=c99"
-    local warnings = "-Wall -Wextra -Wshadow -pedantic " .. standard
-    if build_config == "release" then
-      return warnings .. " -O2 -DNDEBUG"
-    else
-      return warnings .. " -g -fsanitize=address -DDEBUG"
-    end
-  end
-end
-
-local function get_includes(compiler)
-  if compiler == "cl" then
-    return '/I"include" /I"vendor\\syl"'
-  else
-    return '-I"include" -I"vendor/syl"'
-  end
-end
-
-local function get_output_flags(outdir, exe_name, compiler)
-  if compiler == "cl" then
     return string.format(
-      "/Fe%s\\%s.exe /Fo%s\\ /Fd%s\\",
+      'cl %s /I"vendor\\syl" /Fe%s\\%s.exe /Fo%s\\ /Fd%s\\ %s',
+      flags,
       outdir,
-      exe_name,
+      PROJECT_NAME,
       outdir,
-      outdir
+      outdir,
+      source
     )
-  else
-    return string.format("-o %s/%s", outdir, exe_name)
   end
+
+  local standard = is_cpp and "-std=c++20" or "-std=c99"
+  local flags = "-Wall -Wextra -Wshadow -pedantic " .. standard
+  if config == "release" then
+    flags = flags .. " -O2 -DNDEBUG"
+  else
+    flags = flags .. " -g -fsanitize=address -DDEBUG"
+  end
+  return string.format(
+    '%s %s -I"vendor/syl" %s -o %s/%s',
+    compiler,
+    flags,
+    source,
+    outdir,
+    PROJECT_NAME
+  )
 end
 
-local function build()
-  local outdir = get_outdir()
-  local sources = find_source_files()
-  local is_cpp = has_cpp_sources(sources)
-  local compiler = get_compiler(is_cpp)
-  local flags = get_compiler_flags(compiler, is_cpp)
-  local includes = get_includes(compiler)
-
-  if #sources == 0 then
-    print("No source files found in src directory")
-    return false
+-- Returns the path of the executable, or nil when the build failed
+local function build(config)
+  local is_cpp = true
+  local source = "src/" .. PROJECT_NAME .. ".cpp"
+  if not file_exists(source) then
+    is_cpp = false
+    source = "src/" .. PROJECT_NAME .. ".c"
+  end
+  if not file_exists(source) then
+    print("Source file not found: src/" .. PROJECT_NAME .. ".c or .cpp")
+    return nil
   end
 
-  local ok, code = create_dir(outdir)
-  if not ok then
+  local outdir
+  local mkdir
+  if WINDOWS then
+    outdir = "build\\" .. config
+    -- cmd's mkdir fails when the directory exists
+    mkdir = 'if not exist "' .. outdir .. '" mkdir "' .. outdir .. '"'
+  else
+    outdir = "build/" .. config
+    mkdir = "mkdir -p " .. outdir
+  end
+  if not os.execute(mkdir) then
     print("Failed to create output directory: " .. outdir)
-    return false
+    return nil
   end
 
-  local exe_name = PROJECT_NAME
-  local output_flags = get_output_flags(outdir, exe_name, compiler)
-  local sources_str = table.concat(sources, " ")
-
-  local compile_cmd
-  if compiler == "cl" then
-    compile_cmd = string.format(
-      "%s %s %s %s %s",
-      compiler,
-      flags,
-      includes,
-      output_flags,
-      sources_str
-    )
-  else
-    compile_cmd = string.format(
-      "%s %s %s %s %s",
-      compiler,
-      flags,
-      includes,
-      sources_str,
-      output_flags
-    )
+  local compiler = get_compiler(is_cpp)
+  if not os.execute(get_compile_command(compiler, is_cpp, config, source, outdir)) then
+    return nil
   end
 
-  return os.execute(compile_cmd)
+  if WINDOWS then
+    return outdir .. "\\" .. PROJECT_NAME .. ".exe"
+  end
+  return outdir .. "/" .. PROJECT_NAME
 end
 
-if not build() then
+local config = "debug"
+local run = false
+local i = 1
+if arg[i] == "release" then
+  config = "release"
+  i = i + 1
+end
+if arg[i] == "run" then
+  run = true
+  i = i + 1
+end
+
+local executable = build(config)
+if not executable then
   os.exit(1)
+end
+
+if run then
+  local command = quote(executable)
+  for j = i, #arg do
+    command = command .. " " .. quote(arg[j])
+  end
+  local ok, _, code = os.execute(command)
+  if not ok then
+    os.exit(code or 1)
+  end
 end

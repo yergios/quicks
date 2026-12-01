@@ -12,7 +12,7 @@ interface Props {
 const {
   title = "{{SITENAME}}",
   description = "{{DESCRIPTION}}",
-  ogImage = "{{OG_IMAGE}}",
+  ogImage,
 } = Astro.props;
 
 const canonicalURL = Astro.site
@@ -34,7 +34,8 @@ const canonicalURL = Astro.site
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={new URL(ogImage, Astro.site ?? Astro.url)} />
+    {/* Pass ogImage once public/ has a preview image */}
+    {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site ?? Astro.url)} />}
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />

@@ -1,19 +1,16 @@
 {
   "name": "quick",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "type": "module",
   "scripts": {
-    "build": "tsc",
-    "start": "node ./dist/index.js",
-    "dev": "tsc && node ./dist/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.ts",
+    "dev": "node --watch index.ts",
+    "typecheck": "tsc"
   },
-  "keywords": [],
   "author": "Sergio Y. Lee",
   "license": "MIT",
   "packageManager": "pnpm@10.15.1",
   "devDependencies": {
-    "typescript": "5.9.2"
+    "typescript": "7.0.2"
   }
 }
