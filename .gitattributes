@@ -1,0 +1,2 @@
+# Templates are embedded byte for byte, keep them LF on every OS
+* text=auto eol=lf

@@ -2,6 +2,7 @@ package main
 
 import (
 	"os/exec"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -10,6 +11,11 @@ var awkward = []string{"plain", "it's", "a b", `$HOME`, "`ls`", `back\slash`, "â
 
 // The quoting is only right if a real shell gives back the original string
 func TestPosixQuote(t *testing.T) {
+	// Git's sh on Windows re-parses the command line, so this would test that
+	// parsing instead of posixQuote. Windows is covered by the pwsh test.
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX quoting is not used on Windows")
+	}
 	sh, err := exec.LookPath("sh")
 	if err != nil {
 		t.Skip("no sh")

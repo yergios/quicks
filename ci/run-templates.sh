@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Generates every template whose toolchain CI has and checks that it prints
+# Hello, World!. C and C++ are left out until they have a build setup.
+set -euo pipefail
+
+work="$(mktemp -d)"
+
+# An empty config and no editor, so a developer's own config cannot open one
+config="$work/config"
+if command -v cygpath >/dev/null; then
+  config="$(cygpath -w "$config")"
+fi
+export XDG_CONFIG_HOME="$config" AppData="$config" VISUAL="" EDITOR=""
+
+# check <language> <command...>: generates <language> as "hello" and runs the
+# command inside it. Only the last line counts, dotnet may print more.
+check() {
+  local lang=$1
+  shift
+  local dir="$work/${lang/:/-}/hello"
+  quick "$lang" "$dir" >/dev/null
+  local out
+  out="$(cd "$dir" && "$@" | tail -n 1 | tr -d '\r')"
+  if [ "$out" != "Hello, World!" ]; then
+    echo "$lang: expected Hello, World!, got: $out"
+    exit 1
+  fi
+  echo "$lang: ok"
+}
+
+check go go run .
+check cs dotnet run --project src/Hello
+check cs:file dotnet run hello.cs
+check js node index.js
+check ts node index.ts
+# CI=true makes pnpm require a lockfile, which a fresh project does not have
+(cd "$work/ts/hello" && pnpm install --no-frozen-lockfile && pnpm typecheck)
+if command -v luajit >/dev/null; then
+  check lua luajit main.lua
+fi
