@@ -1,46 +1,54 @@
 # quicks
 
-Start a small project from a template with one command. It copies the template,
-names the files after your project and opens the result in your editor.
+Kickstart a project in one command. `q go hello` creates a Go module, moves
+your shell into it and opens the editor on `main.go`, ready to type.
+
+Works on Linux, macOS and Windows, in bash, zsh and PowerShell 7.
 
 ## Cheatsheet
 
 ```
-quick <language> <name>
+q <language>[:<template>] <name|path>
 ```
 
-| Create                | You get                                  | Then, inside the project                 |
-| --------------------- | ---------------------------------------- | ---------------------------------------- |
-| `quick c hello`       | C99 project with a Lua build script      | `lua build.lua run`                      |
-| `quick cpp hello`     | C++20 project with the same script       | `lua build.lua run`                      |
-| `quick cs hello`      | .NET 10 solution with `src/Hello/`       | `dotnet run --project src/Hello`         |
-| `quick cs-file hello` | Single runnable `hello.cs`               | `dotnet run hello.cs`                    |
-| `quick ts hello`      | TypeScript run directly by Node          | `node index.ts`                          |
-| `quick astro "Hello"` | Astro site with Tailwind, Biome, sitemap | `pnpm install`, then see [below](#astro) |
+| Command           | Creates                               | Run it with                      |
+| ----------------- | ------------------------------------- | -------------------------------- |
+| `q c hello`       | C program with `syl.h`                | build setup to come              |
+| `q cpp hello`     | C++ program with `syl.h`              | build setup to come              |
+| `q cs hello`      | .NET 10 solution with `src/Hello/`    | `dotnet run --project src/Hello` |
+| `q cs:file hello` | Single runnable `hello.cs`            | `dotnet run hello.cs`            |
+| `q go hello`      | Go module                             | `go run .`                       |
+| `q js hello`      | Node.js ES module project, pnpm       | `node index.js`                  |
+| `q ts hello`      | TypeScript run directly by Node, pnpm | `node index.ts`                  |
+| `q lua hello`     | LuaJIT script with StyLua config      | `luajit main.lua`                |
 
-### Names and paths
+Language aliases: `c++`, `cxx`, `csharp`, `golang`, `javascript`, `typescript`.
+Without `:<template>` the language's default template is used.
 
-```sh
-quick c hello                 # ./hello
-quick cs katas/expr-trees     # ./katas/expr-trees, project ExprTrees
-quick astro "My Site"         # ./my-site, domain mysite.com
+```
+q help                 list all languages and templates (also -h, --help)
+q cs help              list the templates of one language
+quick config           create the config file if missing, print its path
+quick --version
 ```
 
-- Only the last part of a path is the project name, the rest are parent directories
-- Absolute paths and `..` are rejected
-- An existing directory is never overwritten
+### Where projects go
 
-### C and C++
-
-```sh
-lua build.lua                     # debug build with AddressSanitizer (gcc/g++)
-lua build.lua release             # optimized build
-lua build.lua run [args...]       # debug build, then run it
-lua build.lua release run [args...]
+```
+q go hello             <root>/hello, root from the config, else the current folder
+q go tools/hello       <root>/tools/hello
+q go ./hello           ./hello, relative to the current folder
+q go ~/src/hello       absolute paths and ~ are used as given
 ```
 
-Only `src/hello.c` (or `.cpp`) is compiled. Add more code by `#include`-ing
-other source files from it. On Windows, `cl` is used when it is on the `PATH`.
+An existing folder is never overwritten. `help`, `-h` and `--help` cannot be
+project names.
+
+### q and quick
+
+`quick` creates the project and opens the editor. `q` is a shell function
+around it that also moves your shell into the project, so you are there after
+closing the editor. Nothing of `quick` keeps running while you edit.
 
 ### TypeScript
 
@@ -48,66 +56,85 @@ Node runs `.ts` files directly, so there is no build step. Syntax that needs
 compiling, such as `enum` and `namespace`, is rejected by the type checker.
 
 ```sh
-node index.ts                 # run
-pnpm install                  # once, for the type checker
-pnpm dev                      # run and restart on file changes
-pnpm typecheck                # check types with tsc
-```
-
-### Astro
-
-pnpm blocks dependency install scripts by default. Approve `esbuild` and `sharp`
-once in each new site:
-
-```sh
-pnpm install
-pnpm approve-builds
-pnpm dev
+node index.ts          # run
+pnpm install           # once, for the type checker
+pnpm dev               # run and restart on file changes
+pnpm typecheck         # check types with tsc
 ```
 
 ## Install
 
-You need Lua 5.2 or newer. Clone the repo anywhere, templates are read from next
-to `quick.lua`.
-
 ```sh
-git clone https://github.com/yergios/quicks.git ~/quicks
+go install github.com/yergios/quicks/cmd/quick@latest
 ```
 
-Linux and macOS, in `~/.zshrc` or `~/.bashrc`:
+This puts `quick` in `$GOBIN`, or `$(go env GOPATH)/bin` when that is unset,
+which must be on your `PATH`.
 
-```sh
-alias quick='lua ~/quicks/quick.lua'
-```
+Or download `quick-<os>-<arch>` from the
+[releases](https://github.com/yergios/quicks/releases), rename it to `quick`
+(`quick.exe` on Windows) and put it on your `PATH`. The binaries are not
+signed: on macOS run `xattr -d com.apple.quarantine quick` after downloading
+with a browser, on Windows SmartScreen warns once.
 
-Windows, in your PowerShell `$PROFILE`:
+Then add `q` to your shell:
 
-```powershell
-function quick { lua "$HOME\quicks\quick.lua" @args }
-```
+| Shell      | Add to      | Line                                                  |
+| ---------- | ----------- | ----------------------------------------------------- |
+| bash       | `~/.bashrc` | `eval "$(quick init bash)"`                           |
+| zsh        | `~/.zshrc`  | `eval "$(quick init zsh)"`                            |
+| PowerShell | `$PROFILE`  | `Invoke-Expression (& quick init pwsh \| Out-String)` |
 
-With the Windows command above, clone into `$HOME\quicks`.
+Each language needs its own toolchain:
 
-Each language also needs its own toolchain:
-
-| Language        | Needs                   |
-| --------------- | ----------------------- |
-| `c`, `cpp`      | gcc and g++, or MSVC    |
-| `cs`, `cs-file` | .NET 10 SDK             |
-| `ts`            | Node.js 22.18+ and pnpm |
-| `astro`         | Node.js 22.12+ and pnpm |
+| Language   | Needs                   |
+| ---------- | ----------------------- |
+| `c`, `cpp` | a C or C++ compiler     |
+| `cs`       | .NET 10 SDK             |
+| `go`       | Go 1.26+                |
+| `js`, `ts` | Node.js 22.18+ and pnpm |
+| `lua`      | LuaJIT, StyLua          |
 
 ## Configuration
 
-Both are optional environment variables.
+`quick config` creates the file with defaults and prints where it is:
+`~/.config/quick/config` on Linux and macOS, `%AppData%\quick\config` on
+Windows. Without a file every key uses its default.
 
-| Variable        | Effect                               | Default                                                        |
-| --------------- | ------------------------------------ | -------------------------------------------------------------- |
-| `QUICKS_DIR`    | Where new projects are created       | Current directory                                              |
-| `QUICKS_EDITOR` | Command used to open the new project | `NVIM_APPNAME=nvim-lazy nvim` (Linux, macOS), `nvim` (Windows) |
+```
+root = ~/quicks
+editor = nvim
+editor_env = NVIM_APPNAME=nvim-lazy
+author = Your Name
+go_module_prefix = github.com/you
+```
 
-`QUICKS_DIR` must already exist. Set `QUICKS_EDITOR=nvim` to use your regular
-Neovim config.
+| Key                | Effect                                       | Default                   |
+| ------------------ | -------------------------------------------- | ------------------------- |
+| `root`             | Where bare project names are created         | the current folder        |
+| `editor`           | Editor command, split on spaces              | `$VISUAL`, then `$EDITOR` |
+| `editor_env`       | `NAME=value` pairs set for the editor only   | none                      |
+| `author`           | Used in file headers and `package.json`      | `git config user.name`    |
+| `go_module_prefix` | Go module path prefix, e.g. `github.com/you` | none, the bare name       |
+
+With no editor at all, the project is created and nothing is opened.
+
+## Adding a template
+
+Templates are embedded in the binary from `templates/<language>/<template>/`.
+
+- `templates/<language>/language.conf` holds `name` and `aliases`
+- Each template folder holds the project files and a `template.conf` with
+  `description`, `entry` (the file to open) and `default = true` on exactly
+  one template per language
+- File names and contents can use `{{name}}` (as typed), `{{name_pascal}}`,
+  `{{name_kebab}}`, `{{author}}`, `{{date}}` and `{{go_module}}`
+- Go modules cannot carry a nested `go.mod` or `vendor/`, so name them
+  `go.mod.tmpl` and `vendor.tmpl/`. The `.tmpl` suffix is removed.
+
+`go test ./...` generates every template and fails on unknown placeholders,
+missing files or names Go modules cannot carry. CI also runs each template's
+hello world on Linux, macOS and Windows.
 
 ## License
 
