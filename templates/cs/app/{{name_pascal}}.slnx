@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/{{name_pascal}}/{{name_pascal}}.csproj" />
+  </Folder>
+</Solution>

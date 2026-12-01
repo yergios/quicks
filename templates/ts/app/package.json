@@ -1,0 +1,16 @@
+{
+  "name": "{{name_kebab}}",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node index.ts",
+    "dev": "node --watch index.ts",
+    "typecheck": "tsc"
+  },
+  "author": "{{author}}",
+  "license": "MIT",
+  "packageManager": "pnpm@11.21.0",
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

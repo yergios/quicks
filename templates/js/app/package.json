@@ -1,0 +1,12 @@
+{
+  "name": "{{name_kebab}}",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "author": "{{author}}",
+  "license": "MIT",
+  "packageManager": "pnpm@11.21.0"
+}
