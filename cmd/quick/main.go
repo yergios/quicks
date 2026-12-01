@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime/debug"
 	"strings"
@@ -23,6 +24,7 @@ const usage = `Usage:
   quick <language> help                       list the templates of a language
   quick help                                  list all languages and templates
   quick config                                create the config file, print its path
+  quick init bash|zsh|pwsh                    print the q function for your shell
   quick --version                             print the version
 
 A bare name is created under the configured root, ./name under the current
@@ -34,6 +36,19 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
+	// --shell is only used by the q function, see quick init
+	shell := ""
+	script := stdout
+	if len(args) > 0 && args[0] == "--shell" {
+		if len(args) < 2 || args[1] != "posix" && args[1] != "pwsh" {
+			fmt.Fprintln(stderr, "quick: --shell needs posix or pwsh")
+			return 2
+		}
+		shell, args = args[1], args[2:]
+		// The shell runs whatever is on stdout, so only the script goes there
+		stdout = stderr
+	}
+
 	langs, err := loadLanguages(quicks.Templates)
 	if err != nil {
 		fmt.Fprintln(stderr, "quick: broken templates:", err)
@@ -53,11 +68,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	case args[0] == "config":
 		return runConfig(stdout, stderr)
+	case args[0] == "init":
+		return runInit(args[1:], stdout, stderr)
 	}
-	return runCreate(args, langs, stdout, stderr)
+	return runCreate(args, shell, script, langs, stdout, stderr)
 }
 
-func runCreate(args []string, langs []*language, stdout, stderr io.Writer) int {
+// runCreate writes the q function's script to script, everything else to
+// stdout and stderr
+func runCreate(args []string, shell string, script io.Writer, langs []*language, stdout, stderr io.Writer) int {
 	langName, templateName, _ := strings.Cut(args[0], ":")
 	lang := findLanguage(langs, langName)
 	if lang == nil {
@@ -94,12 +113,51 @@ func runCreate(args []string, langs []*language, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "quick: %q is reserved and cannot be a project name\n", name)
 		return 2
 	}
-	if _, err := generate(quicks.Templates, t, dir, templateVars(name, cfg, time.Now())); err != nil {
+	entry, err := generate(quicks.Templates, t, dir, templateVars(name, cfg, time.Now()))
+	if err != nil {
 		fmt.Fprintln(stderr, "quick:", err)
 		return 1
 	}
 	fmt.Fprintln(stdout, "Created", dir)
+	// An entry such as -R.cs would reach the editor as an option
+	if strings.HasPrefix(entry, "-") {
+		entry = "." + string(filepath.Separator) + entry
+	}
+
+	switch shell {
+	case "posix":
+		fmt.Fprint(script, posixScript(dir, entry, cfg.editor, cfg.editorEnv))
+	case "pwsh":
+		fmt.Fprint(script, pwshScript(dir, entry, cfg.editor, cfg.editorEnv))
+	default:
+		if len(cfg.editor) == 0 {
+			return 0
+		}
+		if err := openEditor(dir, entry, cfg.editor, cfg.editorEnv); err != nil {
+			var exit *exec.ExitError
+			if errors.As(err, &exit) {
+				return exit.ExitCode()
+			}
+			fmt.Fprintln(stderr, "quick: opening the editor:", err)
+			return 1
+		}
+	}
 	return 0
+}
+
+func runInit(args []string, stdout, stderr io.Writer) int {
+	if len(args) == 1 {
+		switch args[0] {
+		case "bash", "zsh":
+			fmt.Fprint(stdout, posixInit)
+			return 0
+		case "pwsh":
+			fmt.Fprint(stdout, pwshInit)
+			return 0
+		}
+	}
+	fmt.Fprintln(stderr, "quick: init needs bash, zsh or pwsh")
+	return 2
 }
 
 func runConfig(stdout, stderr io.Writer) int {

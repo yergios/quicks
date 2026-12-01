@@ -109,12 +109,27 @@ func newConfig(values map[string]string) (config, error) {
 		editor = os.Getenv("EDITOR")
 	}
 	cfg.editor = strings.Fields(editor)
+	// The editor starts inside the new project, where a relative path such as
+	// ./bin/ed no longer resolves
+	if len(cfg.editor) > 0 && strings.ContainsAny(cfg.editor[0], `/\`) {
+		abs, err := filepath.Abs(cfg.editor[0])
+		if err != nil {
+			return config{}, err
+		}
+		cfg.editor[0] = abs
+	}
 
+	seen := make(map[string]bool)
 	for _, pair := range strings.Fields(values["editor_env"]) {
 		name, _, ok := strings.Cut(pair, "=")
 		if !ok || !isEnvName(name) {
 			return config{}, fmt.Errorf("editor_env: %q is not a NAME=value pair", pair)
 		}
+		// Shells keep the last of two equal names, a raw exec the first
+		if seen[name] {
+			return config{}, fmt.Errorf("editor_env: %s is set twice", name)
+		}
+		seen[name] = true
 		cfg.editorEnv = append(cfg.editorEnv, pair)
 	}
 	return cfg, nil
