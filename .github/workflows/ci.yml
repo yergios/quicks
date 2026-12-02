@@ -61,6 +61,9 @@ jobs:
           go build -o "$RUNNER_TEMP/bin/" ./cmd/quick
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
+      - name: Probe pwsh arguments
+        shell: pwsh
+        run: ci/probe-args.ps1
       - name: Run every template
         run: bash ci/run-templates.sh
       - name: Run every template in PowerShell
