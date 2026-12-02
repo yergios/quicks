@@ -106,7 +106,7 @@ foreach ($lang in 'js', 'ts') {
         }
         $out = ./run test
         if ($LASTEXITCODE -or -not ($out -match 'pass 1')) {
-            throw "${lang}: ./run test did not run a.test.$lang"
+            throw "${lang}: ./run test exited with $LASTEXITCODE and printed:`n$($out -join "`n")"
         }
     } finally {
         Pop-Location

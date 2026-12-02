@@ -61,10 +61,16 @@ for lang in js ts; do
     if [ $lang = ts ]; then
       ./build
     fi
-    if ! ./run test | grep -q "pass 1"; then
-      echo "$lang: ./run test did not run a.test.$lang"
-      exit 1
-    fi
+    # Captured first: grep -q would close the pipe early and kill node
+    out="$(./run test)"
+    case $out in
+      *"pass 1"*) ;;
+      *)
+        echo "$lang: ./run test did not run a.test.$lang, it printed:"
+        echo "$out"
+        exit 1
+        ;;
+    esac
   )
 done
 if command -v luajit >/dev/null || command -v lua >/dev/null; then
