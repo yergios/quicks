@@ -35,6 +35,19 @@ jobs:
           dotnet-version: 10.0.x
       - run: npm install -g pnpm@11.21.0
 
+      # The MSVC standard library rejects clang versions older than the one VS
+      # ships, and the runner's own LLVM can lag behind it
+      - name: Put Visual Studio's clang first on PATH
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $llvm = Join-Path $vs 'VC\Tools\Llvm\x64\bin'
+          if (-not (Test-Path (Join-Path $llvm 'clang.exe'))) {
+            throw "Visual Studio has no clang in $llvm"
+          }
+          $llvm >> $env:GITHUB_PATH
+
       # LuaJIT has no simple Windows package, Lua is only run on Linux and macOS
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y luajit
