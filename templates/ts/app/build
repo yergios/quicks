@@ -1,0 +1,31 @@
+#!/bin/sh
+# ./build           install the dependencies, then type-check. Node runs
+#                   index.ts itself by stripping types.
+# ./build release   not available, there is no output to optimize
+# ./build clean     not available, type-checking writes no output
+set -eu
+
+usage() {
+  echo "usage: ./build [debug]" >&2
+  exit 2
+}
+
+# Prints a command, then runs it. stderr keeps the program's own output clean.
+run() {
+  printf '%s\n' "$*" >&2
+  "$@"
+}
+
+[ $# -le 1 ] || usage
+case ${1:-debug} in
+  debug)
+    # pnpm refuses to make a lockfile when CI=true unless told it may
+    run pnpm install --no-frozen-lockfile
+    run pnpm typecheck
+    ;;
+  release | clean)
+    echo "./build $1 is not available: type-checking writes no output" >&2
+    exit 1
+    ;;
+  *) usage ;;
+esac

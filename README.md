@@ -18,8 +18,8 @@ q <language>[:<template>] <name|path>
 | `q cs hello`      | .NET 10 solution with `src/Hello/`    | `./run`                          |
 | `q cs:file hello` | Single runnable `hello.cs`            | `./run`                          |
 | `q go hello`      | Go module                             | `./run`                          |
-| `q js hello`      | Node.js ES module project, pnpm       | `node index.js`                  |
-| `q ts hello`      | TypeScript run directly by Node, pnpm | `node index.ts`                  |
+| `q js hello`      | Node.js ES module project, pnpm       | `./run`                          |
+| `q ts hello`      | TypeScript run directly by Node, pnpm | `./run`                          |
 | `q lua hello`     | LuaJIT script with StyLua config      | `luajit main.lua`                |
 
 Language aliases: `c++`, `cxx`, `csharp`, `golang`, `javascript`, `typescript`.
@@ -52,14 +52,15 @@ closing the editor. Nothing of `quick` keeps running while you edit.
 
 ### TypeScript
 
-Node runs `.ts` files directly, so there is no build step. Syntax that needs
-compiling, such as `enum` and `namespace`, is rejected by the type checker.
+Node runs `.ts` files directly, so `./build` only installs the dependencies
+and checks types with tsc. Syntax that needs compiling, such as `enum` and
+`namespace`, is rejected by the type checker.
 
 ```sh
-node index.ts          # run
-pnpm install           # once, for the type checker
+./run                  # run
+./build                # install the dependencies, check types
+./run test             # node --test, finds *.test.ts files
 pnpm dev               # run and restart on file changes
-pnpm typecheck         # check types with tsc
 ```
 
 ## Install

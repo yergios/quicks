@@ -50,10 +50,23 @@ done
     exit 1
   fi
 )
-check js node index.js
-check ts node index.ts
-# CI=true makes pnpm require a lockfile, which a fresh project does not have
-(cd "$work/ts/hello" && pnpm install --no-frozen-lockfile && pnpm typecheck)
+check js ./run
+check ts ./run
+# A test file each: ./run test must find it, and ./build must type-check the
+# TypeScript one
+for lang in js ts; do
+  (
+    cd "$work/$lang/hello"
+    printf 'import test from "node:test";\ntest("ok", () => {});\n' >"a.test.$lang"
+    if [ $lang = ts ]; then
+      ./build
+    fi
+    if ! ./run test | grep -q "pass 1"; then
+      echo "$lang: ./run test did not run a.test.$lang"
+      exit 1
+    fi
+  )
+done
 if command -v luajit >/dev/null; then
   check lua luajit main.lua
 fi

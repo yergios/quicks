@@ -1,0 +1,26 @@
+#!/bin/sh
+# ./run                 node index.ts (./run debug is the same)
+# ./run a b             pass a b to the program
+# ./run -- test         pass test to the program instead
+# ./run test [flags]    node --test, which finds files such as *.test.ts
+# ./run release         not available, Node runs index.ts as it is
+set -eu
+
+# Prints a command, then runs it. stderr keeps the program's own output clean.
+run() {
+  printf '%s\n' "$*" >&2
+  exec "$@"
+}
+
+case ${1-} in
+  debug | --) shift ;;
+  release)
+    echo "./run release is not available: Node runs index.ts as it is" >&2
+    exit 1
+    ;;
+  test)
+    shift
+    run node --test "$@"
+    ;;
+esac
+run node index.ts "$@"

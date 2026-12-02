@@ -1,0 +1,5 @@
+#!/bin/sh
+# Node runs index.js as it is, there is nothing to build. This script is here
+# so every quick project answers ./build.
+echo "./build is not available: Node runs JavaScript without a build" >&2
+exit 1

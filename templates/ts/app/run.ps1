@@ -1,0 +1,29 @@
+# ./run                 node index.ts (./run debug is the same)
+# ./run a b             pass a b to the program
+# ./run '--' test       pass test to the program instead. pwsh drops a bare
+#                       -- before the script sees it, so quote it.
+# ./run test [flags]    node --test, which finds files such as *.test.ts
+# ./run release         not available, Node runs index.ts as it is
+$ErrorActionPreference = 'Stop'
+
+# Prints a command, then runs it. Commands print to stderr, which keeps the
+# program's own output clean.
+function Run {
+    [Console]::Error.WriteLine("$args")
+    $command, $arguments = $args
+    & $command @arguments
+    exit $LASTEXITCODE
+}
+
+$first = $args[0]
+$rest = @($args | Select-Object -Skip 1)
+# Case-sensitive like the sh script
+if ($first -ceq 'debug' -or $first -eq '--') {
+    Run node index.ts @rest
+} elseif ($first -ceq 'release') {
+    [Console]::Error.WriteLine('./run release is not available: Node runs index.ts as it is')
+    exit 1
+} elseif ($first -ceq 'test') {
+    Run node --test @rest
+}
+Run node index.ts @args

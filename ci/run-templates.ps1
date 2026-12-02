@@ -44,6 +44,8 @@ Check cpp ./run
 Check go ./run
 Check cs ./run
 Check cs:file ./run
+Check js ./run
+Check ts ./run
 foreach ($lang in 'c', 'cpp', 'go', 'cs', 'cs-file') {
     Push-Location (Join-Path $work $lang 'hello')
     try {
@@ -84,4 +86,25 @@ try {
     }
 } finally {
     Pop-Location
+}
+
+# A test file each: ./run test must find it, and ./build must type-check the
+# TypeScript one
+foreach ($lang in 'js', 'ts') {
+    Push-Location (Join-Path $work $lang 'hello')
+    try {
+        Set-Content "a.test.$lang" "import test from `"node:test`";`ntest(`"ok`", () => {});"
+        if ($lang -eq 'ts') {
+            ./build
+            if ($LASTEXITCODE) {
+                throw "ts: ./build exited with $LASTEXITCODE"
+            }
+        }
+        $out = ./run test
+        if ($LASTEXITCODE -or -not ($out -match 'pass 1')) {
+            throw "${lang}: ./run test did not run a.test.$lang"
+        }
+    } finally {
+        Pop-Location
+    }
 }
