@@ -203,7 +203,13 @@ func generate(fsys fs.FS, t *template, dir string, vars map[string]string) (stri
 		if err != nil {
 			return fmt.Errorf("%s: %w", p, err)
 		}
-		return os.WriteFile(target, []byte(text), 0o644)
+		// embed keeps no file modes, a shebang is what marks a script.
+		// Windows ignores the execute bits.
+		mode := fs.FileMode(0o644)
+		if strings.HasPrefix(text, "#!") {
+			mode = 0o755
+		}
+		return os.WriteFile(target, []byte(text), mode)
 	})
 	if err != nil {
 		// Do not leave a half-made project behind

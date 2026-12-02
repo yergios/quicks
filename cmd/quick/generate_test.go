@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 	"unicode"
 
@@ -122,12 +123,15 @@ func TestGenerateAllTemplates(t *testing.T) {
 					t.Fatal(err)
 				}
 				got := 0
-				filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+				err = filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
 					if err != nil || d.IsDir() {
 						return err
 					}
 					got++
-					data, _ := os.ReadFile(p)
+					data, err := os.ReadFile(p)
+					if err != nil {
+						return err
+					}
 					for _, text := range []string{p, string(data)} {
 						if placeholderPattern.MatchString(text) {
 							t.Errorf("%s: unfilled placeholder", p)
@@ -138,6 +142,9 @@ func TestGenerateAllTemplates(t *testing.T) {
 					}
 					return nil
 				})
+				if err != nil {
+					t.Fatal(err)
+				}
 				if got != want {
 					t.Errorf("generated %d files, the template has %d", got, want)
 				}
@@ -146,6 +153,30 @@ func TestGenerateAllTemplates(t *testing.T) {
 					t.Error("generating into an existing folder succeeded")
 				}
 			})
+		}
+	}
+}
+
+func TestGenerateMakesScriptsExecutable(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no execute bits")
+	}
+	fsys := fstest.MapFS{
+		"t/run":           {Data: []byte("#!/bin/sh\necho hi\n")},
+		"t/main.c":        {Data: []byte("int main(void) { return 0; }\n// #!\n")},
+		"t/template.conf": {Data: []byte("entry = main.c\n")},
+	}
+	dir := filepath.Join(t.TempDir(), "p")
+	if _, err := generate(fsys, &template{entry: "main.c", dir: "t"}, dir, nil); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]bool{"run": true, "main.c": false} {
+		info, err := os.Stat(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode()&0o111 != 0; got != want {
+			t.Errorf("%s: executable is %v, want %v", name, got, want)
 		}
 	}
 }
