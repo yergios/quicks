@@ -1,0 +1,30 @@
+# Ryan Fleury's style, as in the RAD Debugger: Allman braces, two spaces, the
+# return type of a definition on its own line, no space in if( for( while(.
+BasedOnStyle: LLVM
+IndentWidth: 2
+UseTab: Never
+ColumnLimit: 80
+BreakBeforeBraces: Allman
+# Top level only: in C that is every function, in C++ it spares functions
+# defined inside a class. The older key name keeps clang-format 15 to 18
+# working, 19 and later still read it.
+AlwaysBreakAfterReturnType: TopLevelDefinitions
+SpaceBeforeParens: Custom
+SpaceBeforeParensOptions:
+  AfterControlStatements: false
+PointerAlignment: Right
+AlignAfterOpenBracket: Align
+AlignEscapedNewlines: DontAlign
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+# Every if, for and while body gets braces, even a single statement
+InsertBraces: true
+IndentCaseLabels: true
+IndentPPDirectives: AfterHash
+PPIndentWidth: 1
+# Sorted within each blank-line separated group, <system> above "local" stays
+IncludeBlocks: Preserve
+SortIncludes: CaseSensitive
