@@ -92,6 +92,20 @@ try {
     Pop-Location
 }
 
+# TODO(sergio): temporary, find out why ./run test prints nothing on Windows
+Push-Location (Join-Path $work 'js' 'hello')
+try {
+    Set-Content a.test.js "import test from `"node:test`";`ntest(`"ok`", () => {});"
+    "file: $((Get-Content a.test.js) -join '|')"
+    "direct: $((node --test) -join '|') exit $LASTEXITCODE"
+    "direct tap: $((node --test --test-reporter=tap) -join '|') exit $LASTEXITCODE"
+    "direct with file: $((node --test a.test.js) -join '|') exit $LASTEXITCODE"
+    "run.ps1: $((./run.ps1 test) -join '|') exit $LASTEXITCODE"
+    "args: $((node -e 'console.log(JSON.stringify(process.argv.slice(1)))' -- --test) -join '|')"
+} finally {
+    Pop-Location
+}
+
 # A test file each: ./run test must find it, and ./build must type-check the
 # TypeScript one
 foreach ($lang in 'js', 'ts') {
