@@ -197,3 +197,5 @@ Refuse js bench x
 Refuse cs:file bench
 Refuse cs:file profile
 'bench and profile: ok'
+# The runner exits the step with $LASTEXITCODE, still 1 from the last refusal
+exit 0
