@@ -52,6 +52,10 @@ When the program's first argument is `debug`, `release` or `test`, put `--`
 before it: `./run -- test`. In PowerShell, quote it: `./run '--' test`. A
 command that means nothing for a language says so and exits 1.
 
+PowerShell also splits some arguments before a script sees them: quote flags
+with a colon or a decimal point, such as `'-run:TestName'` or `'-x=1.5'`, and
+numbers with leading zeros, such as `'007'`.
+
 | Language   | `./build`                                        | `./run`                              | `./run test`    |
 | ---------- | ------------------------------------------------ | ------------------------------------ | --------------- |
 | `c`, `cpp` | clang, unity build of `src/hello.c`, into `bin/` | builds first if missing              | not available   |

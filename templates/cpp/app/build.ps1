@@ -18,7 +18,10 @@ function Usage {
 function Run {
     $all = $args | ForEach-Object { $_ }
     [Console]::Error.WriteLine("$all")
-    $command, $arguments = $all
+    # Always an array: one argument such as --test, splatted as a single value,
+    # reached the command as nothing at all
+    $command = $all[0]
+    $arguments = @($all | Select-Object -Skip 1)
     & $command @arguments
     if ($LASTEXITCODE) {
         exit $LASTEXITCODE

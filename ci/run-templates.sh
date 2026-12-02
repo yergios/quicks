@@ -39,8 +39,17 @@ for lang in c cpp go; do
 done
 (cd "$work/cs/hello" && ./run release && ./build clean && [ ! -e src/Hello/bin ])
 (cd "$work/cs-file/hello" && ./run release && ./build clean)
-# Flags check that ./run passes them on to go test
 (cd "$work/go/hello" && ./run test -count=1 -run .)
+# go test only rejects a bad -count if ./run passed it on
+out="$(cd "$work/go/hello" && ./run test -count=x 2>&1 || true)"
+case $out in
+  *'invalid value "x" for flag -count'*) ;;
+  *)
+    echo "go: ./run test lost its flags, it printed:"
+    echo "$out"
+    exit 1
+    ;;
+esac
 # A failed build must fail ./run, the first build is piped to stderr
 (
   cd "$work/c/hello"

@@ -13,7 +13,10 @@ function Usage {
 # keeps the program's own output clean.
 function Run {
     [Console]::Error.WriteLine("$args")
-    $command, $arguments = $args
+    # Always an array: one argument such as --test, splatted as a single value,
+    # reached the command as nothing at all
+    $command = $args[0]
+    $arguments = @($args | Select-Object -Skip 1)
     & $command @arguments
     if ($LASTEXITCODE) {
         exit $LASTEXITCODE

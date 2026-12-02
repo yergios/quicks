@@ -1,7 +1,6 @@
-# The pwsh side of ci/run-templates.sh: generates each template that has
-# build.ps1 and run.ps1 and checks that ./run prints Hello, World!. Calling
-# ./run, not ./run.ps1, also checks that pwsh picks run.ps1 over the sh script
-# next to it, which on Windows it must.
+# The pwsh side of ci/run-templates.sh: generates each template and checks it
+# through its build.ps1 and run.ps1. They are called by their full name, as on
+# Linux and macOS a plain ./run is the sh script next to them.
 $ErrorActionPreference = 'Stop'
 
 # RUNNER_TEMP has no symlinks, the macOS temp folder does (/var -> /private/var)
@@ -38,44 +37,44 @@ function Check {
     "${lang}: ok"
 }
 
-# ./run builds the debug binary first, as it is missing
-Check c ./run
-Check cpp ./run
-Check go ./run
-Check cs ./run
-Check cs:file ./run
-Check js ./run
-Check ts ./run
+# ./run.ps1 builds the debug binary first, as it is missing
+Check c ./run.ps1
+Check cpp ./run.ps1
+Check go ./run.ps1
+Check cs ./run.ps1
+Check cs:file ./run.ps1
+Check js ./run.ps1
+Check ts ./run.ps1
 # LuaJIT is only installed on the Linux and macOS runners
 if ((Get-Command luajit -ErrorAction Ignore) -or (Get-Command lua -ErrorAction Ignore)) {
-    Check lua ./run
+    Check lua ./run.ps1
 }
 foreach ($lang in 'c', 'cpp', 'go', 'cs', 'cs-file') {
     Push-Location (Join-Path $work $lang 'hello')
     try {
-        ./run release | Out-Null
+        ./run.ps1 release | Out-Null
         if ($LASTEXITCODE) {
-            throw "${lang}: ./run release exited with $LASTEXITCODE"
+            throw "${lang}: ./run.ps1 release exited with $LASTEXITCODE"
         }
-        ./build clean
+        ./build.ps1 clean
         if ($LASTEXITCODE) {
-            throw "${lang}: ./build clean exited with $LASTEXITCODE"
+            throw "${lang}: ./build.ps1 clean exited with $LASTEXITCODE"
         }
         if ((Test-Path bin) -or (Test-Path src/Hello/bin)) {
-            throw "${lang}: ./build clean left bin behind"
+            throw "${lang}: ./build.ps1 clean left bin behind"
         }
     } finally {
         Pop-Location
     }
 }
 
-# A failed build must fail ./run, the first build is piped to stderr
+# A failed build must fail ./run.ps1, the first build is piped to stderr
 Push-Location (Join-Path $work 'c' 'hello')
 try {
     Add-Content src/hello.c 'not C'
-    ./run 2>$null
+    ./run.ps1 2>$null
     if (-not $LASTEXITCODE) {
-        throw 'c: ./run succeeded with a broken source file'
+        throw 'c: ./run.ps1 succeeded with a broken source file'
     }
 } finally {
     Pop-Location
@@ -83,44 +82,52 @@ try {
 
 Push-Location (Join-Path $work 'go' 'hello')
 try {
-    # Flags check that ./run passes them on to go test
-    ./run test -count=1 -run .
+    ./run.ps1 test -count=1 -run .
     if ($LASTEXITCODE) {
-        throw "go: ./run test exited with $LASTEXITCODE"
+        throw "go: ./run.ps1 test exited with $LASTEXITCODE"
+    }
+    # go test only rejects a bad -count if ./run.ps1 passed it on
+    $out = ./run.ps1 test -count=x 2>&1
+    if (-not ($out -match 'invalid value "x" for flag -count')) {
+        throw "go: ./run.ps1 test lost its flags, it printed:`n$($out -join "`n")"
     }
 } finally {
     Pop-Location
 }
 
-# TODO(sergio): temporary, find out why ./run test prints nothing on Windows
-Push-Location (Join-Path $work 'js' 'hello')
-try {
-    Set-Content a.test.js "import test from `"node:test`";`ntest(`"ok`", () => {});"
-    "file: $((Get-Content a.test.js) -join '|')"
-    "direct: $((node --test) -join '|') exit $LASTEXITCODE"
-    "direct tap: $((node --test --test-reporter=tap) -join '|') exit $LASTEXITCODE"
-    "direct with file: $((node --test a.test.js) -join '|') exit $LASTEXITCODE"
-    "run.ps1: $((./run.ps1 test) -join '|') exit $LASTEXITCODE"
-    "args: $((node -e 'console.log(JSON.stringify(process.argv.slice(1)))' -- --test) -join '|')"
-} finally {
-    Pop-Location
+# On Windows a plain ./run must be run.ps1, the sh script cannot run there
+if ($IsWindows) {
+    $dir = Join-Path $work 'c-plain' 'hello'
+    quick c $dir | Out-Null
+    if ($LASTEXITCODE) {
+        throw 'quick c failed'
+    }
+    Push-Location $dir
+    try {
+        $out = ./run | Select-Object -Last 1
+        if ($LASTEXITCODE -or "$out".Trim() -ne 'Hello, World!') {
+            throw "c: plain ./run exited with $LASTEXITCODE and printed $out"
+        }
+    } finally {
+        Pop-Location
+    }
 }
 
-# A test file each: ./run test must find it, and ./build must type-check the
-# TypeScript one
+# A test file each: ./run.ps1 test must find it, and ./build.ps1 must
+# type-check the TypeScript one
 foreach ($lang in 'js', 'ts') {
     Push-Location (Join-Path $work $lang 'hello')
     try {
         Set-Content "a.test.$lang" "import test from `"node:test`";`ntest(`"ok`", () => {});"
         if ($lang -eq 'ts') {
-            ./build
+            ./build.ps1
             if ($LASTEXITCODE) {
-                throw "ts: ./build exited with $LASTEXITCODE"
+                throw "ts: ./build.ps1 exited with $LASTEXITCODE"
             }
         }
-        $out = ./run test
+        $out = ./run.ps1 test
         if ($LASTEXITCODE -or -not ($out -match 'pass 1')) {
-            throw "${lang}: ./run test exited with $LASTEXITCODE and printed:`n$($out -join "`n")"
+            throw "${lang}: ./run.ps1 test exited with $LASTEXITCODE and printed:`n$($out -join "`n")"
         }
     } finally {
         Pop-Location

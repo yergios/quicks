@@ -12,7 +12,10 @@ function Usage {
 # stop on a failing native command, so the exit code is checked here. Commands
 # print to stderr, which keeps the program's own output clean.
 function Run {
-    $command, $arguments = $args
+    # Always an array: one argument such as --test, splatted as a single value,
+    # reached the command as nothing at all
+    $command = $args[0]
+    $arguments = @($args | Select-Object -Skip 1)
     $line = ($args | ForEach-Object { if ("$_".Contains(' ')) { "'$_'" } else { "$_" } }) -join ' '
     [Console]::Error.WriteLine($line)
     & $command @arguments
