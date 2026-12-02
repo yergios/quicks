@@ -50,6 +50,9 @@ jobs:
 
       - name: Run every template
         run: bash ci/run-templates.sh
+      - name: Run every template in PowerShell
+        shell: pwsh
+        run: ci/run-templates.ps1
       - name: q in bash
         if: runner.os == 'Linux'
         run: bash ci/test-q.sh

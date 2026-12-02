@@ -1,13 +1,12 @@
 /******************************************************************************
- * File: {{name}}.cpp
+ * File: {{name_kebab}}.cpp
  * Author: {{author}}
  * Date: {{date}}
- * Description: Brief description of {{name}}
+ * Description: Brief description of {{name_kebab}}
  *****************************************************************************/
 
 #include <iostream>
 
-// After the standard headers: syl.h defines "internal", which <ios> also uses
 #include "syl.h"
 
 int main()

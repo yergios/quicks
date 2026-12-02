@@ -1,0 +1,58 @@
+# The pwsh side of ci/run-templates.sh: generates each template that has
+# build.ps1 and run.ps1 and checks that ./run prints Hello, World!. Calling
+# ./run, not ./run.ps1, also checks that pwsh picks run.ps1 over the sh script
+# next to it, which on Windows it must.
+$ErrorActionPreference = 'Stop'
+
+# RUNNER_TEMP has no symlinks, the macOS temp folder does (/var -> /private/var)
+$temp = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [IO.Path]::GetTempPath() }
+$work = Join-Path $temp "quick-run-$(New-Guid)"
+
+# An empty config and no editor, so a developer's own config cannot open one
+$env:XDG_CONFIG_HOME = Join-Path $work 'config'
+$env:AppData = Join-Path $work 'config'
+$env:VISUAL = ''
+$env:EDITOR = ''
+
+# Check <language> <command> <arguments...>: generates <language> as "hello"
+# and runs the command inside it. Only the last line counts.
+function Check {
+    $lang, $command, $arguments = $args
+    $dir = Join-Path $work ($lang -replace ':', '-') 'hello'
+    quick $lang $dir | Out-Null
+    if ($LASTEXITCODE) {
+        throw "quick $lang failed"
+    }
+    Push-Location $dir
+    try {
+        $out = & $command @arguments | Select-Object -Last 1
+        if ($LASTEXITCODE) {
+            throw "${lang}: $command exited with $LASTEXITCODE"
+        }
+    } finally {
+        Pop-Location
+    }
+    if ("$out".Trim() -ne 'Hello, World!') {
+        throw "${lang}: expected Hello, World!, got: $out"
+    }
+    "${lang}: ok"
+}
+
+# ./run builds the debug binary first, as it is missing
+Check c ./run
+Check cpp ./run
+foreach ($lang in 'c', 'cpp') {
+    Push-Location (Join-Path $work $lang 'hello')
+    try {
+        ./run release | Out-Null
+        if ($LASTEXITCODE) {
+            throw "${lang}: ./run release exited with $LASTEXITCODE"
+        }
+        ./build clean
+        if (Test-Path bin) {
+            throw "${lang}: ./build clean left bin behind"
+        }
+    } finally {
+        Pop-Location
+    }
+}

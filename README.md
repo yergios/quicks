@@ -13,8 +13,8 @@ q <language>[:<template>] <name|path>
 
 | Command           | Creates                               | Run it with                      |
 | ----------------- | ------------------------------------- | -------------------------------- |
-| `q c hello`       | C program with `syl.h`                | build setup to come              |
-| `q cpp hello`     | C++ program with `syl.h`              | build setup to come              |
+| `q c hello`       | C program with `syl.h`                | `./run`                          |
+| `q cpp hello`     | C++ program with `syl.h`              | `./run`                          |
 | `q cs hello`      | .NET 10 solution with `src/Hello/`    | `dotnet run --project src/Hello` |
 | `q cs:file hello` | Single runnable `hello.cs`            | `dotnet run hello.cs`            |
 | `q go hello`      | Go module                             | `go run .`                       |
@@ -87,13 +87,13 @@ Then add `q` to your shell:
 
 Each language needs its own toolchain:
 
-| Language   | Needs                   |
-| ---------- | ----------------------- |
-| `c`, `cpp` | a C or C++ compiler     |
-| `cs`       | .NET 10 SDK             |
-| `go`       | Go 1.26+                |
-| `js`, `ts` | Node.js 22.18+ and pnpm |
-| `lua`      | LuaJIT, StyLua          |
+| Language   | Needs                                                       |
+| ---------- | ----------------------------------------------------------- |
+| `c`, `cpp` | clang, with its AddressSanitizer runtime on Linux and macOS |
+| `cs`       | .NET 10 SDK                                                 |
+| `go`       | Go 1.26+                                                    |
+| `js`, `ts` | Node.js 22.18+ and pnpm                                     |
+| `lua`      | LuaJIT, StyLua                                              |
 
 ## Configuration
 

@@ -1,0 +1,52 @@
+#!/bin/sh
+# ./build           debug build into bin/debug
+# ./build release   optimized build into bin/release
+# ./build clean     remove bin
+#
+# Unity build: only src/{{name_kebab}}.c is compiled. Other source files are
+# #included from it, so there is no file list to keep up to date.
+set -eu
+
+usage() {
+  echo "usage: ./build [debug | release | clean]" >&2
+  exit 2
+}
+
+# Prints a command, then runs it. stderr keeps the program's own output clean.
+run() {
+  printf '%s\n' "$*" >&2
+  "$@"
+}
+
+windows=false
+if [ "${OS:-}" = Windows_NT ]; then
+  windows=true
+fi
+
+[ $# -le 1 ] || usage
+config=${1:-debug}
+case $config in
+  debug)
+    flags="-g -DDEBUG"
+    # On Windows the ASan runtime is a DLL outside PATH, the program would
+    # not start
+    if [ $windows = false ]; then
+      flags="$flags -fsanitize=address"
+    fi
+    ;;
+  release) flags="-O2 -DNDEBUG" ;;
+  clean)
+    run rm -rf bin
+    exit
+    ;;
+  *) usage ;;
+esac
+
+exe=bin/$config/{{name_kebab}}
+if [ $windows = true ]; then
+  exe=$exe.exe
+fi
+mkdir -p "bin/$config"
+# $flags is unquoted on purpose, it holds several arguments
+run clang -std=c99 -Wall -Wextra -Wshadow -pedantic $flags -I vendor/syl \
+  src/{{name_kebab}}.c -o "$exe"

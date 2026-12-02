@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Generates every template whose toolchain CI has and checks that it prints
-# Hello, World!. C and C++ are left out until they have a build setup.
+# Hello, World!. ci/run-templates.ps1 does the same through the pwsh scripts.
 set -euo pipefail
 
 work="$(mktemp -d)"
@@ -28,6 +28,12 @@ check() {
   echo "$lang: ok"
 }
 
+# ./run builds the debug binary first, as it is missing
+check c ./run
+check cpp ./run
+for lang in c cpp; do
+  (cd "$work/$lang/hello" && ./run release && ./build clean && [ ! -e bin ])
+done
 check go go run .
 check cs dotnet run --project src/Hello
 check cs:file dotnet run hello.cs

@@ -1,8 +1,8 @@
 /******************************************************************************
- * File: {{name}}.c
+ * File: {{name_kebab}}.c
  * Author: {{author}}
  * Date: {{date}}
- * Description: Brief description of {{name}}
+ * Description: Brief description of {{name_kebab}}
  *****************************************************************************/
 
 #include <stdio.h>

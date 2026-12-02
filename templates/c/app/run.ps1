@@ -1,0 +1,40 @@
+# ./run                 run the debug build, building it first if it is missing
+# ./run release         same with the release build (./run debug is the default)
+# ./run [release] a b   pass a b to the program
+# ./run '--' release    pass release to the program instead. pwsh drops a
+#                       bare -- before the script sees it, so quote it.
+# ./run test            not available, C has no built-in test runner
+$ErrorActionPreference = 'Stop'
+
+$config = 'debug'
+$skip = 0
+foreach ($arg in $args) {
+    # Case-sensitive like the sh script
+    if ($arg -ceq 'debug' -or $arg -ceq 'release') {
+        $config = $arg
+    } elseif ($arg -ceq 'test') {
+        [Console]::Error.WriteLine('./run test is not available: C has no built-in test runner')
+        exit 1
+    } elseif ($arg -eq '--') {
+        $skip++
+        break
+    } else {
+        break
+    }
+    $skip++
+}
+$programArgs = @($args | Select-Object -Skip $skip)
+
+$exe = "bin/$config/{{name_kebab}}"
+if ($IsWindows) {
+    $exe += '.exe'
+}
+if (-not (Test-Path $exe)) {
+    ./build.ps1 $config
+    if ($LASTEXITCODE) {
+        exit $LASTEXITCODE
+    }
+}
+[Console]::Error.WriteLine("$exe $programArgs")
+& "./$exe" @programArgs
+exit $LASTEXITCODE

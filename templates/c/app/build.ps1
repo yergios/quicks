@@ -1,0 +1,63 @@
+# ./build           debug build into bin/debug
+# ./build release   optimized build into bin/release
+# ./build clean     remove bin
+#
+# Unity build: only src/{{name_kebab}}.c is compiled. Other source files are
+# #included from it, so there is no file list to keep up to date.
+$ErrorActionPreference = 'Stop'
+
+function Usage {
+    [Console]::Error.WriteLine('usage: ./build [debug | release | clean]')
+    exit 2
+}
+
+# Prints a command, then runs it. pwsh does not stop on a failing native
+# command, so the exit code is checked here. Commands print to stderr, which
+# keeps the program's own output clean. The pipeline flattens array
+# arguments such as $flags, so they print as words and not System.Object[].
+function Run {
+    $all = $args | ForEach-Object { $_ }
+    [Console]::Error.WriteLine("$all")
+    $command, $arguments = $all
+    & $command @arguments
+    if ($LASTEXITCODE) {
+        exit $LASTEXITCODE
+    }
+}
+
+if ($args.Count -gt 1) {
+    Usage
+}
+$config = if ($args.Count) { $args[0] } else { 'debug' }
+# Case-sensitive like the sh script, bin/Release is not bin/release on Linux
+switch -CaseSensitive ($config) {
+    'debug' {
+        $flags = '-g', '-DDEBUG'
+        # On Windows the ASan runtime is a DLL outside PATH, the program would
+        # not start
+        if (-not $IsWindows) {
+            $flags += '-fsanitize=address'
+        }
+    }
+    'release' {
+        $flags = '-O2', '-DNDEBUG'
+    }
+    'clean' {
+        if (Test-Path bin) {
+            [Console]::Error.WriteLine('Remove-Item -Recurse bin')
+            Remove-Item -Recurse -Force bin
+        }
+        exit
+    }
+    default {
+        Usage
+    }
+}
+
+$exe = "bin/$config/{{name_kebab}}"
+if ($IsWindows) {
+    $exe += '.exe'
+}
+New-Item -ItemType Directory -Force "bin/$config" | Out-Null
+Run clang -std=c99 -Wall -Wextra -Wshadow -pedantic $flags -I vendor/syl `
+    src/{{name_kebab}}.c -o $exe
