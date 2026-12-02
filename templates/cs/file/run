@@ -1,0 +1,34 @@
+#!/bin/sh
+# ./run                 run the debug build. dotnet keeps the output of a
+#                       single-file program elsewhere and builds it when needed.
+# ./run release         same with the release build (./run debug is the default)
+# ./run [release] a b   pass a b to the program
+# ./run -- release      pass release to the program instead
+# ./run test            not available, a single-file program has no tests
+set -eu
+
+config=debug
+while [ $# -gt 0 ]; do
+  case $1 in
+    debug | release) config=$1 ;;
+    test)
+      echo "./run test is not available: a single-file program has no tests" >&2
+      exit 1
+      ;;
+    --)
+      shift
+      break
+      ;;
+    *) break ;;
+  esac
+  shift
+done
+
+# dotnet's configurations are capitalized
+case $config in
+  debug) configuration=Debug ;;
+  release) configuration=Release ;;
+esac
+# stderr keeps the program's own output clean
+printf '%s\n' "dotnet run -c $configuration {{name_kebab}}.cs -- $*" >&2
+exec dotnet run -c "$configuration" {{name_kebab}}.cs -- "$@"

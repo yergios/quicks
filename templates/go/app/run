@@ -29,7 +29,8 @@ if [ "${OS:-}" = Windows_NT ]; then
   exe=$exe.exe
 fi
 if [ ! -f "$exe" ]; then
-  ./build "$config"
+  # stderr, so a first run's build log does not mix with the program's output
+  ./build "$config" >&2
 fi
 # stderr keeps the program's own output clean
 printf '%s\n' "$exe $*" >&2

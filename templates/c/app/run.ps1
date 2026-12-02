@@ -30,7 +30,8 @@ if ($IsWindows) {
     $exe += '.exe'
 }
 if (-not (Test-Path $exe)) {
-    ./build.ps1 $config
+    # stderr, so a first run's build log does not mix with the program's output
+    ./build.ps1 $config | ForEach-Object { [Console]::Error.WriteLine($_) }
     if ($LASTEXITCODE) {
         exit $LASTEXITCODE
     }

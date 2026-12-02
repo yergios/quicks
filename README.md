@@ -15,8 +15,8 @@ q <language>[:<template>] <name|path>
 | ----------------- | ------------------------------------- | -------------------------------- |
 | `q c hello`       | C program with `syl.h`                | `./run`                          |
 | `q cpp hello`     | C++ program with `syl.h`              | `./run`                          |
-| `q cs hello`      | .NET 10 solution with `src/Hello/`    | `dotnet run --project src/Hello` |
-| `q cs:file hello` | Single runnable `hello.cs`            | `dotnet run hello.cs`            |
+| `q cs hello`      | .NET 10 solution with `src/Hello/`    | `./run`                          |
+| `q cs:file hello` | Single runnable `hello.cs`            | `./run`                          |
 | `q go hello`      | Go module                             | `./run`                          |
 | `q js hello`      | Node.js ES module project, pnpm       | `node index.js`                  |
 | `q ts hello`      | TypeScript run directly by Node, pnpm | `node index.ts`                  |

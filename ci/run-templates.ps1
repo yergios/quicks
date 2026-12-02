@@ -42,7 +42,9 @@ function Check {
 Check c ./run
 Check cpp ./run
 Check go ./run
-foreach ($lang in 'c', 'cpp', 'go') {
+Check cs ./run
+Check cs:file ./run
+foreach ($lang in 'c', 'cpp', 'go', 'cs', 'cs-file') {
     Push-Location (Join-Path $work $lang 'hello')
     try {
         ./run release | Out-Null
@@ -50,12 +52,27 @@ foreach ($lang in 'c', 'cpp', 'go') {
             throw "${lang}: ./run release exited with $LASTEXITCODE"
         }
         ./build clean
-        if (Test-Path bin) {
+        if ($LASTEXITCODE) {
+            throw "${lang}: ./build clean exited with $LASTEXITCODE"
+        }
+        if ((Test-Path bin) -or (Test-Path src/Hello/bin)) {
             throw "${lang}: ./build clean left bin behind"
         }
     } finally {
         Pop-Location
     }
+}
+
+# A failed build must fail ./run, the first build is piped to stderr
+Push-Location (Join-Path $work 'c' 'hello')
+try {
+    Add-Content src/hello.c 'not C'
+    ./run 2>$null
+    if (-not $LASTEXITCODE) {
+        throw 'c: ./run succeeded with a broken source file'
+    }
+} finally {
+    Pop-Location
 }
 
 Push-Location (Join-Path $work 'go' 'hello')

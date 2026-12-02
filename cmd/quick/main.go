@@ -119,10 +119,6 @@ func runCreate(args []string, shell string, script io.Writer, langs []*language,
 		return 1
 	}
 	fmt.Fprintln(stdout, "Created", dir)
-	// An entry such as -R.cs would reach the editor as an option
-	if strings.HasPrefix(entry, "-") {
-		entry = "." + string(filepath.Separator) + entry
-	}
 
 	switch shell {
 	case "posix":

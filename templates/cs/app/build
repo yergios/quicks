@@ -1,0 +1,24 @@
+#!/bin/sh
+# ./build           debug build into src/{{name_pascal}}/bin/Debug
+# ./build release   optimized build into src/{{name_pascal}}/bin/Release
+# ./build clean     remove the bin and obj folders of every project
+set -eu
+
+usage() {
+  echo "usage: ./build [debug | release | clean]" >&2
+  exit 2
+}
+
+# Prints a command, then runs it. stderr keeps the program's own output clean.
+run() {
+  printf '%s\n' "$*" >&2
+  "$@"
+}
+
+[ $# -le 1 ] || usage
+case ${1:-debug} in
+  debug) run dotnet build -c Debug ;;
+  release) run dotnet build -c Release ;;
+  clean) run rm -rf src/*/bin src/*/obj ;;
+  *) usage ;;
+esac

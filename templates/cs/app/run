@@ -1,0 +1,39 @@
+#!/bin/sh
+# ./run                 run the debug build, building it first if it is missing
+# ./run release         same with the release build (./run debug is the default)
+# ./run [release] a b   pass a b to the program
+# ./run -- release      pass release to the program instead
+# ./run test            not available, the solution has no test project yet
+set -eu
+
+config=debug
+while [ $# -gt 0 ]; do
+  case $1 in
+    debug | release) config=$1 ;;
+    test)
+      echo "./run test is not available: the solution has no test project yet" >&2
+      exit 1
+      ;;
+    --)
+      shift
+      break
+      ;;
+    *) break ;;
+  esac
+  shift
+done
+
+# dotnet's configurations are capitalized
+case $config in
+  debug) configuration=Debug ;;
+  release) configuration=Release ;;
+esac
+# MSBuild makes the output folder before compiling, so only the assembly shows
+# that a build succeeded. * is the target framework folder.
+if ! ls src/{{name_pascal}}/bin/"$configuration"/*/{{name_pascal}}.dll >/dev/null 2>&1; then
+  # stderr, so a first run's build log does not mix with the program's output
+  ./build "$config" >&2
+fi
+# stderr keeps the program's own output clean
+printf '%s\n' "dotnet run --no-build -c $configuration --project src/{{name_pascal}} -- $*" >&2
+exec dotnet run --no-build -c "$configuration" --project src/{{name_pascal}} -- "$@"

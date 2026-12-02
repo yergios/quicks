@@ -1,0 +1,42 @@
+# ./build           debug build of {{name_kebab}}.cs
+# ./build release   optimized build
+# ./build clean     remove the build output, which dotnet keeps outside this
+#                   folder for single-file programs
+$ErrorActionPreference = 'Stop'
+
+function Usage {
+    [Console]::Error.WriteLine('usage: ./build [debug | release | clean]')
+    exit 2
+}
+
+# Prints a command, then runs it. pwsh does not stop on a failing native
+# command, so the exit code is checked here. Commands print to stderr, which
+# keeps the program's own output clean.
+function Run {
+    [Console]::Error.WriteLine("$args")
+    $command, $arguments = $args
+    & $command @arguments
+    if ($LASTEXITCODE) {
+        exit $LASTEXITCODE
+    }
+}
+
+if ($args.Count -gt 1) {
+    Usage
+}
+$config = if ($args.Count) { $args[0] } else { 'debug' }
+# Case-sensitive like the sh script
+switch -CaseSensitive ($config) {
+    'debug' {
+        Run dotnet build -c Debug {{name_kebab}}.cs
+    }
+    'release' {
+        Run dotnet build -c Release {{name_kebab}}.cs
+    }
+    'clean' {
+        Run dotnet clean {{name_kebab}}.cs
+    }
+    default {
+        Usage
+    }
+}

@@ -32,13 +32,24 @@ check() {
 check c ./run
 check cpp ./run
 check go ./run
+check cs ./run
+check cs:file ./run
 for lang in c cpp go; do
   (cd "$work/$lang/hello" && ./run release && ./build clean && [ ! -e bin ])
 done
+(cd "$work/cs/hello" && ./run release && ./build clean && [ ! -e src/Hello/bin ])
+(cd "$work/cs-file/hello" && ./run release && ./build clean)
 # Flags check that ./run passes them on to go test
 (cd "$work/go/hello" && ./run test -count=1 -run .)
-check cs dotnet run --project src/Hello
-check cs:file dotnet run hello.cs
+# A failed build must fail ./run, the first build is piped to stderr
+(
+  cd "$work/c/hello"
+  echo 'not C' >>src/hello.c
+  if ./run 2>/dev/null; then
+    echo "c: ./run succeeded with a broken source file"
+    exit 1
+  fi
+)
 check js node index.js
 check ts node index.ts
 # CI=true makes pnpm require a lockfile, which a fresh project does not have

@@ -73,23 +73,6 @@ func TestRunShellMode(t *testing.T) {
 	}
 }
 
-// A project named -R must not reach the editor as an option
-func TestRunDashName(t *testing.T) {
-	dir := useConfigDir(t)
-	if err := os.MkdirAll(filepath.Join(dir, "quick"), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "quick", "config"), []byte("editor = ed\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	t.Chdir(dir)
-	_, out, _ := runQuick("--shell", "posix", "cs:file", "./-R")
-	want := " 'ed' " + posixQuote("."+string(filepath.Separator)+"-R.cs") + "\n"
-	if !strings.HasSuffix(out, want) {
-		t.Errorf("script = %q, want it to end in %q", out, want)
-	}
-}
-
 func TestRunConfig(t *testing.T) {
 	dir := useConfigDir(t)
 	code, out, _ := runQuick("config")

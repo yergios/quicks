@@ -1,0 +1,25 @@
+#!/bin/sh
+# ./build           debug build of {{name_kebab}}.cs
+# ./build release   optimized build
+# ./build clean     remove the build output, which dotnet keeps outside this
+#                   folder for single-file programs
+set -eu
+
+usage() {
+  echo "usage: ./build [debug | release | clean]" >&2
+  exit 2
+}
+
+# Prints a command, then runs it. stderr keeps the program's own output clean.
+run() {
+  printf '%s\n' "$*" >&2
+  "$@"
+}
+
+[ $# -le 1 ] || usage
+case ${1:-debug} in
+  debug) run dotnet build -c Debug {{name_kebab}}.cs ;;
+  release) run dotnet build -c Release {{name_kebab}}.cs ;;
+  clean) run dotnet clean {{name_kebab}}.cs ;;
+  *) usage ;;
+esac
