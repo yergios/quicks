@@ -11,16 +11,16 @@ Works on Linux, macOS and Windows, in bash, zsh and PowerShell 7.
 q <language>[:<template>] <name|path>
 ```
 
-| Command           | Creates                               | Run it with                      |
-| ----------------- | ------------------------------------- | -------------------------------- |
-| `q c hello`       | C program with `syl.h`                | `./run`                          |
-| `q cpp hello`     | C++ program with `syl.h`              | `./run`                          |
-| `q cs hello`      | .NET 10 solution with `src/Hello/`    | `./run`                          |
-| `q cs:file hello` | Single runnable `hello.cs`            | `./run`                          |
-| `q go hello`      | Go module                             | `./run`                          |
-| `q js hello`      | Node.js ES module project, pnpm       | `./run`                          |
-| `q ts hello`      | TypeScript run directly by Node, pnpm | `./run`                          |
-| `q lua hello`     | LuaJIT script with StyLua config      | `./run`                          |
+| Command           | Creates                               |
+| ----------------- | ------------------------------------- |
+| `q c hello`       | C program with `syl.h`                |
+| `q cpp hello`     | C++ program with `syl.h`              |
+| `q cs hello`      | .NET 10 solution with `src/Hello/`    |
+| `q cs:file hello` | Single runnable `hello.cs`            |
+| `q go hello`      | Go module                             |
+| `q js hello`      | Node.js ES module project, pnpm       |
+| `q ts hello`      | TypeScript run directly by Node, pnpm |
+| `q lua hello`     | LuaJIT script with StyLua config      |
 
 Language aliases: `c++`, `cxx`, `csharp`, `golang`, `javascript`, `typescript`.
 Without `:<template>` the language's default template is used.
@@ -31,6 +31,40 @@ q cs help              list the templates of one language
 quick config           create the config file if missing, print its path
 quick --version
 ```
+
+### Build and run
+
+Every project has the same two commands, as sh scripts for bash and zsh and as
+`.ps1` scripts for PowerShell. They print each command they run, so the tools
+underneath stay visible.
+
+```
+./build                debug build
+./build release        optimized build
+./build clean          remove the build output
+./run                  run the debug build
+./run release          run the release build
+./run a b              pass a b to the program
+./run test             the language's own test runner
+```
+
+When the program's first argument is `debug`, `release` or `test`, put `--`
+before it: `./run -- test`. In PowerShell, quote it: `./run '--' test`. A
+command that means nothing for a language says so and exits 1.
+
+| Language   | `./build`                                        | `./run`                              | `./run test`    |
+| ---------- | ------------------------------------------------ | ------------------------------------ | --------------- |
+| `c`, `cpp` | clang, unity build of `src/hello.c`, into `bin/` | builds first if missing              | not available   |
+| `cs`       | `dotnet build`, into `src/Hello/bin/`            | builds first if missing              | not available   |
+| `cs:file`  | `dotnet build`, output outside the folder        | `dotnet run`, builds when needed     | not available   |
+| `go`       | `go build`, into `bin/`                          | builds first if missing              | `go test ./...` |
+| `js`       | not available                                    | `node index.js`                      | `node --test`   |
+| `ts`       | `pnpm install`, then tsc                         | `node index.ts`, after one `./build` | `node --test`   |
+| `lua`      | not available                                    | `luajit main.lua`, else `lua`        | not available   |
+
+Where `./run` builds only a missing binary, run `./build` after editing. C and
+C++ debug builds use AddressSanitizer, except on Windows, where its runtime DLL
+is not on PATH.
 
 ### Where projects go
 
