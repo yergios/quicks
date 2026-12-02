@@ -46,6 +46,10 @@ Check cs ./run
 Check cs:file ./run
 Check js ./run
 Check ts ./run
+# LuaJIT is only installed on the Linux and macOS runners
+if ((Get-Command luajit -ErrorAction Ignore) -or (Get-Command lua -ErrorAction Ignore)) {
+    Check lua ./run
+}
 foreach ($lang in 'c', 'cpp', 'go', 'cs', 'cs-file') {
     Push-Location (Join-Path $work $lang 'hello')
     try {

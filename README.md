@@ -20,7 +20,7 @@ q <language>[:<template>] <name|path>
 | `q go hello`      | Go module                             | `./run`                          |
 | `q js hello`      | Node.js ES module project, pnpm       | `./run`                          |
 | `q ts hello`      | TypeScript run directly by Node, pnpm | `./run`                          |
-| `q lua hello`     | LuaJIT script with StyLua config      | `luajit main.lua`                |
+| `q lua hello`     | LuaJIT script with StyLua config      | `./run`                          |
 
 Language aliases: `c++`, `cxx`, `csharp`, `golang`, `javascript`, `typescript`.
 Without `:<template>` the language's default template is used.
@@ -94,7 +94,7 @@ Each language needs its own toolchain:
 | `cs`       | .NET 10 SDK                                                 |
 | `go`       | Go 1.26+                                                    |
 | `js`, `ts` | Node.js 22.18+ and pnpm                                     |
-| `lua`      | LuaJIT, StyLua                                              |
+| `lua`      | LuaJIT or Lua, StyLua                                       |
 
 ## Configuration
 

@@ -1,0 +1,36 @@
+#!/bin/sh
+# ./run                 main.lua with luajit, or lua when there is no luajit
+#                       (./run debug is the same)
+# ./run a b             pass a b to the program
+# ./run -- test         pass test to the program instead
+# ./run release         not available, Lua runs main.lua as it is
+# ./run test            not available, Lua has no built-in test runner
+set -eu
+
+# Prints a command, then runs it. stderr keeps the program's own output clean.
+run() {
+  printf '%s\n' "$*" >&2
+  exec "$@"
+}
+
+case ${1-} in
+  debug | --) shift ;;
+  release)
+    echo "./run release is not available: Lua runs main.lua as it is" >&2
+    exit 1
+    ;;
+  test)
+    echo "./run test is not available: Lua has no built-in test runner" >&2
+    exit 1
+    ;;
+esac
+
+if command -v luajit >/dev/null 2>&1; then
+  lua=luajit
+elif command -v lua >/dev/null 2>&1; then
+  lua=lua
+else
+  echo "./run: neither luajit nor lua is installed" >&2
+  exit 1
+fi
+run "$lua" main.lua "$@"

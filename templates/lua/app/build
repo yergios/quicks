@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lua runs main.lua as it is, there is nothing to build. This script is here
+# so every quick project answers ./build.
+echo "./build is not available: Lua runs without a build" >&2
+exit 1

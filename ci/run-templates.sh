@@ -67,6 +67,6 @@ for lang in js ts; do
     fi
   )
 done
-if command -v luajit >/dev/null; then
-  check lua luajit main.lua
+if command -v luajit >/dev/null || command -v lua >/dev/null; then
+  check lua ./run
 fi
