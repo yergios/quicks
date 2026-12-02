@@ -1,2 +1,4 @@
+/bin/
+# A plain go build writes the binary next to go.mod
 /{{name_kebab}}
 /{{name_kebab}}.exe

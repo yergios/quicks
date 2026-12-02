@@ -41,7 +41,8 @@ function Check {
 # ./run builds the debug binary first, as it is missing
 Check c ./run
 Check cpp ./run
-foreach ($lang in 'c', 'cpp') {
+Check go ./run
+foreach ($lang in 'c', 'cpp', 'go') {
     Push-Location (Join-Path $work $lang 'hello')
     try {
         ./run release | Out-Null
@@ -55,4 +56,15 @@ foreach ($lang in 'c', 'cpp') {
     } finally {
         Pop-Location
     }
+}
+
+Push-Location (Join-Path $work 'go' 'hello')
+try {
+    # Flags check that ./run passes them on to go test
+    ./run test -count=1 -run .
+    if ($LASTEXITCODE) {
+        throw "go: ./run test exited with $LASTEXITCODE"
+    }
+} finally {
+    Pop-Location
 }

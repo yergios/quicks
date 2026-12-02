@@ -1,0 +1,37 @@
+#!/bin/sh
+# ./build           debug build into bin/debug, optimizations off for debuggers
+# ./build release   optimized build into bin/release, without debug info
+# ./build clean     remove bin
+set -eu
+
+usage() {
+  echo "usage: ./build [debug | release | clean]" >&2
+  exit 2
+}
+
+# Prints a command, quoting arguments with spaces, then runs it. stderr keeps
+# the program's own output clean.
+run() {
+  line=
+  for arg; do
+    case $arg in
+      *' '*) line="$line '$arg'" ;;
+      *) line="$line $arg" ;;
+    esac
+  done
+  printf '%s\n' "${line# }" >&2
+  "$@"
+}
+
+exe={{name_kebab}}
+if [ "${OS:-}" = Windows_NT ]; then
+  exe=$exe.exe
+fi
+
+[ $# -le 1 ] || usage
+case ${1:-debug} in
+  debug) run go build "-gcflags=all=-N -l" -o "bin/debug/$exe" . ;;
+  release) run go build -trimpath "-ldflags=-s -w" -o "bin/release/$exe" . ;;
+  clean) run rm -rf bin ;;
+  *) usage ;;
+esac

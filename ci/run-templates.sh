@@ -31,10 +31,12 @@ check() {
 # ./run builds the debug binary first, as it is missing
 check c ./run
 check cpp ./run
-for lang in c cpp; do
+check go ./run
+for lang in c cpp go; do
   (cd "$work/$lang/hello" && ./run release && ./build clean && [ ! -e bin ])
 done
-check go go run .
+# Flags check that ./run passes them on to go test
+(cd "$work/go/hello" && ./run test -count=1 -run .)
 check cs dotnet run --project src/Hello
 check cs:file dotnet run hello.cs
 check js node index.js
