@@ -20,6 +20,6 @@ Set-Content s-str.ps1 '$a = @($args | ForEach-Object { "$_" }); node echo.js @a'
 Set-Content s-raw.ps1 '$a = @($args); node echo.js @a'
 Set-Content s-skip.ps1 '$a = @($args | Select-Object -Skip 1); node echo.js @a'
 foreach ($s in 's-old', 's-str', 's-raw', 's-skip') {
-    "script $s: $(& "./$s.ps1" --test -run:TestX -count=1 a,b 007 -x=1.5 --watch plain)"
+    "script ${s}: $(& "./$s.ps1" --test -run:TestX -count=1 a,b 007 -x=1.5 --watch plain)"
 }
 "pwsh $($PSVersionTable.PSVersion)"
