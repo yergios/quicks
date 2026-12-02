@@ -223,3 +223,20 @@ func TestEmbeddedFilesAreTracked(t *testing.T) {
 		return err
 	})
 }
+
+// syl.h is the author's own header, copied from its upstream repo into both
+// templates. Editing one copy and not the other would make C and C++ projects
+// quietly differ.
+func TestSylCopiesMatch(t *testing.T) {
+	c, err := fs.ReadFile(quicks.Templates, "templates/c/app/vendor.tmpl/syl/syl.h")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cpp, err := fs.ReadFile(quicks.Templates, "templates/cpp/app/vendor.tmpl/syl/syl.h")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(c) != string(cpp) {
+		t.Error("the c and cpp templates have different copies of syl.h")
+	}
+}
