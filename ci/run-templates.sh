@@ -50,9 +50,11 @@ case $out in
     exit 1
     ;;
 esac
-# A failed build must fail ./run, the first build is piped to stderr
+# A failed build must fail ./run, the first build is piped to stderr. Its own
+# project, the shared one is benchmarked later.
 (
-  cd "$work/c/hello"
+  quick c "$work/c-broken/hello" >/dev/null
+  cd "$work/c-broken/hello"
   echo 'not C' >>src/hello.c
   if ./run 2>/dev/null; then
     echo "c: ./run succeeded with a broken source file"
@@ -85,3 +87,56 @@ done
 if command -v luajit >/dev/null || command -v lua >/dev/null; then
   check lua ./run
 fi
+
+# bench writes its results. profile is only run where it needs no samply,
+# which opens a browser and needs extra permissions on Linux and Windows.
+langs="c cpp go cs js ts"
+if command -v luajit >/dev/null; then
+  langs="$langs lua"
+fi
+for lang in $langs; do
+  (
+    cd "$work/$lang/hello"
+    ./run bench >/dev/null
+    set -- results/*-bench.json results/*-bench.md
+    if [ ! -f "$1" ] || [ ! -f "$2" ]; then
+      echo "$lang: ./run bench wrote no results"
+      exit 1
+    fi
+  )
+done
+for lang in $langs; do
+  case $lang in
+    js | ts) report='results/*-profile.cpuprofile' ;;
+    lua) report='results/*-profile.txt' ;;
+    *) continue ;;
+  esac
+  (
+    cd "$work/$lang/hello"
+    ./run profile >/dev/null
+    # $report is unquoted on purpose, the glob must match the report
+    set -- $report
+    if [ ! -f "$1" ]; then
+      echo "$lang: ./run profile wrote no report"
+      exit 1
+    fi
+  )
+done
+# refuse <language> <arguments...>: ./run must fail with these arguments
+refuse() {
+  local lang=$1
+  shift
+  # The cd outside the test, a missing folder must not count as a refusal
+  cd "$work/${lang/:/-}/hello"
+  if ./run "$@" 2>/dev/null; then
+    echo "$lang: ./run $* should have failed"
+    exit 1
+  fi
+  cd - >/dev/null
+}
+refuse c debug bench
+refuse c bench x
+refuse js bench x
+refuse cs:file bench
+refuse cs:file profile
+echo "bench and profile: ok"

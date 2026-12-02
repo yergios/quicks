@@ -68,8 +68,14 @@ foreach ($lang in 'c', 'cpp', 'go', 'cs', 'cs-file') {
     }
 }
 
-# A failed build must fail ./run.ps1, the first build is piped to stderr
-Push-Location (Join-Path $work 'c' 'hello')
+# A failed build must fail ./run.ps1, the first build is piped to stderr. Its
+# own project, the shared one is benchmarked later.
+$dir = Join-Path $work 'c-broken' 'hello'
+quick c $dir | Out-Null
+if ($LASTEXITCODE) {
+    throw 'quick c failed'
+}
+Push-Location $dir
 try {
     Add-Content src/hello.c 'not C'
     ./run.ps1 2>$null
@@ -133,3 +139,61 @@ foreach ($lang in 'js', 'ts') {
         Pop-Location
     }
 }
+
+# bench writes its results. profile is only run where it needs no samply,
+# which opens a browser and needs extra permissions on Linux and Windows.
+$langs = @('c', 'cpp', 'go', 'cs', 'js', 'ts')
+if (Get-Command luajit -ErrorAction Ignore) {
+    $langs += 'lua'
+}
+foreach ($lang in $langs) {
+    Push-Location (Join-Path $work $lang 'hello')
+    try {
+        Remove-Item -Recurse -Force results -ErrorAction Ignore
+        ./run.ps1 bench | Out-Null
+        if ($LASTEXITCODE) {
+            throw "${lang}: ./run.ps1 bench exited with $LASTEXITCODE"
+        }
+        if (-not (Test-Path results/*-bench.json) -or -not (Test-Path results/*-bench.md)) {
+            throw "${lang}: ./run.ps1 bench wrote no results"
+        }
+        $report = switch ($lang) {
+            'js' { 'results/*-profile.cpuprofile' }
+            'ts' { 'results/*-profile.cpuprofile' }
+            'lua' { 'results/*-profile.txt' }
+        }
+        if ($report) {
+            ./run.ps1 profile | Out-Null
+            if ($LASTEXITCODE) {
+                throw "${lang}: ./run.ps1 profile exited with $LASTEXITCODE"
+            }
+            if (-not (Test-Path $report)) {
+                throw "${lang}: ./run.ps1 profile wrote no report"
+            }
+        }
+    } finally {
+        Pop-Location
+    }
+}
+
+# Refuse <language> <arguments...>: ./run.ps1 must fail with these arguments
+function Refuse {
+    $lang = $args[0]
+    # Always an array, a single splatted value can be dropped
+    $arguments = @($args | Select-Object -Skip 1)
+    Push-Location (Join-Path $work ($lang -replace ':', '-') 'hello')
+    try {
+        ./run.ps1 @arguments 2>$null
+        if (-not $LASTEXITCODE) {
+            throw "${lang}: ./run.ps1 $arguments should have failed"
+        }
+    } finally {
+        Pop-Location
+    }
+}
+Refuse c debug bench
+Refuse c bench x
+Refuse js bench x
+Refuse cs:file bench
+Refuse cs:file profile
+'bench and profile: ok'

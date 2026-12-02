@@ -5,6 +5,10 @@
 # ./run -- test         pass test to the program instead
 # ./run release         not available, Lua runs main.lua as it is
 # ./run test            not available, Lua has no built-in test runner
+# ./run bench           time main.lua with hyperfine
+# ./run profile [a b]   luajit -jp, writes a text report. Needs luajit.
+#
+# bench and profile write into results/, named by date, machine and verb.
 set -eu
 
 # Prints a command, then runs it. stderr keeps the program's own output clean.
@@ -13,6 +17,7 @@ run() {
   exec "$@"
 }
 
+verb=
 case ${1-} in
   debug | --) shift ;;
   release)
@@ -23,6 +28,10 @@ case ${1-} in
     echo "./run test is not available: Lua has no built-in test runner" >&2
     exit 1
     ;;
+  bench | profile)
+    verb=$1
+    shift
+    ;;
 esac
 
 if command -v luajit >/dev/null 2>&1; then
@@ -32,5 +41,30 @@ elif command -v lua >/dev/null 2>&1; then
 else
   echo "./run: neither luajit nor lua is installed" >&2
   exit 1
+fi
+
+if [ -n "$verb" ]; then
+  if [ $verb = bench ] && [ $# -gt 0 ]; then
+    echo "./run bench takes no program arguments, run hyperfine yourself for those" >&2
+    exit 1
+  fi
+  if [ $verb = bench ] && ! command -v hyperfine >/dev/null 2>&1; then
+    echo "./run bench needs hyperfine, see https://github.com/sharkdp/hyperfine" >&2
+    exit 1
+  fi
+  if [ $verb = profile ] && [ $lua != luajit ]; then
+    echo "./run profile needs luajit, plain lua has no profiler" >&2
+    exit 1
+  fi
+  machine=$(uname -n)
+  out=results/$(date +%Y-%m-%dT%H%M%S)-${machine%%.*}-$verb
+  mkdir -p results
+  case $verb in
+    # -N runs lua without a shell, which would add its own startup
+    bench) run hyperfine -N --warmup 3 --export-json "$out.json" \
+      --export-markdown "$out.md" "$lua main.lua" ;;
+    # F reports functions by module:name
+    profile) run luajit "-jp=F,$out.txt" main.lua "$@" ;;
+  esac
 fi
 run "$lua" main.lua "$@"

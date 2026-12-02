@@ -4,6 +4,12 @@
 #                       -- before the script sees it, so quote it.
 # ./run test [flags]    node --test, which finds files such as *.test.ts
 # ./run release         not available, Node runs index.ts as it is
+# ./run bench           time node index.ts with hyperfine
+# ./run profile [a b]   node --cpu-prof, writes a .cpuprofile to open in
+#                       Chrome DevTools. Only when the program exits on its
+#                       own, Node writes nothing when stopped with Ctrl+C.
+#
+# bench and profile write into results/, named by date, machine and verb.
 $ErrorActionPreference = 'Stop'
 
 # Prints a command, then runs it. Commands print to stderr, which keeps the
@@ -28,5 +34,24 @@ if ($first -ceq 'debug' -or $first -eq '--') {
     exit 1
 } elseif ($first -ceq 'test') {
     Run node --test @rest
+} elseif ($first -ceq 'bench' -or $first -ceq 'profile') {
+    if ($first -ceq 'bench' -and $rest.Count) {
+        [Console]::Error.WriteLine('./run bench takes no program arguments, run hyperfine yourself for those')
+        exit 1
+    }
+    if ($first -ceq 'bench' -and -not (Get-Command hyperfine -ErrorAction Ignore)) {
+        [Console]::Error.WriteLine('./run bench needs hyperfine, see https://github.com/sharkdp/hyperfine')
+        exit 1
+    }
+    $machine = ([Environment]::MachineName -split '\.')[0]
+    $name = "$(Get-Date -Format "yyyy-MM-dd'T'HHmmss")-$machine-$first"
+    New-Item -ItemType Directory -Force results | Out-Null
+    if ($first -ceq 'bench') {
+        # -N runs node without a shell, which would add its own startup
+        Run hyperfine -N --warmup 3 --export-json "results/$name.json" `
+            --export-markdown "results/$name.md" 'node index.ts'
+    }
+    Run node --cpu-prof '--cpu-prof-dir=results' "--cpu-prof-name=$name.cpuprofile" `
+        index.ts @rest
 }
 Run node index.ts @args

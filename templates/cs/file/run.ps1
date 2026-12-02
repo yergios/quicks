@@ -5,6 +5,7 @@
 # ./run '--' release    pass release to the program instead. pwsh drops a
 #                       bare -- before the script sees it, so quote it.
 # ./run test            not available, a single-file program has no tests
+# ./run bench, profile  not available, dotnet keeps the build output elsewhere
 $ErrorActionPreference = 'Stop'
 
 $config = 'debug'
@@ -15,6 +16,9 @@ foreach ($arg in $args) {
         $config = $arg
     } elseif ($arg -ceq 'test') {
         [Console]::Error.WriteLine('./run test is not available: a single-file program has no tests')
+        exit 1
+    } elseif ($arg -ceq 'bench' -or $arg -ceq 'profile') {
+        [Console]::Error.WriteLine("./run $arg is not available: dotnet keeps the build output of a single-file program elsewhere")
         exit 1
     } elseif ($arg -eq '--') {
         $skip++

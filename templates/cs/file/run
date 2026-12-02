@@ -5,6 +5,7 @@
 # ./run [release] a b   pass a b to the program
 # ./run -- release      pass release to the program instead
 # ./run test            not available, a single-file program has no tests
+# ./run bench, profile  not available, dotnet keeps the build output elsewhere
 set -eu
 
 config=debug
@@ -13,6 +14,10 @@ while [ $# -gt 0 ]; do
     debug | release) config=$1 ;;
     test)
       echo "./run test is not available: a single-file program has no tests" >&2
+      exit 1
+      ;;
+    bench | profile)
+      echo "./run $1 is not available: dotnet keeps the build output of a single-file program elsewhere" >&2
       exit 1
       ;;
     --)

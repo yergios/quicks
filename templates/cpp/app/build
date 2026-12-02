@@ -34,7 +34,9 @@ case $config in
       flags="$flags -fsanitize=address"
     fi
     ;;
-  release) flags="-O2 -DNDEBUG" ;;
+  # Debug info and frame pointers let profilers name functions and walk
+  # the call stack. They grow the file, the code runs the same.
+  release) flags="-O2 -g -fno-omit-frame-pointer -DNDEBUG" ;;
   clean)
     run rm -rf bin
     exit

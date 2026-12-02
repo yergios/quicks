@@ -4,9 +4,36 @@
 # ./run '--' release    pass release to the program instead. pwsh drops a
 #                       bare -- before the script sees it, so quote it.
 # ./run test            not available, the solution has no test project yet
+# ./run bench           build release, then time it with hyperfine
+# ./run profile [a b]   build release, then record it with samply, which
+#                       opens the profile in the browser
+#
+# bench and profile write into results/, named by date, machine and verb.
 $ErrorActionPreference = 'Stop'
 
-$config = 'debug'
+# Prints a command, then runs it. Commands print to stderr, which keeps the
+# program's own output clean.
+function Run {
+    [Console]::Error.WriteLine("$args")
+    # Always an array: one argument such as --test, splatted as a single value,
+    # reached the command as nothing at all
+    $command = $args[0]
+    $arguments = @($args | Select-Object -Skip 1)
+    & $command @arguments
+    exit $LASTEXITCODE
+}
+
+# Need <tool> <url>: stops when the tool for $verb is not installed
+function Need($tool, $url) {
+    if (-not (Get-Command $tool -ErrorAction Ignore)) {
+        [Console]::Error.WriteLine("./run $verb needs $tool, see $url")
+        exit 1
+    }
+}
+
+# Empty until given, so bench and profile can refuse an explicit debug
+$config = ''
+$verb = ''
 $skip = 0
 foreach ($arg in $args) {
     # Case-sensitive like the sh script
@@ -15,6 +42,10 @@ foreach ($arg in $args) {
     } elseif ($arg -ceq 'test') {
         [Console]::Error.WriteLine('./run test is not available: the solution has no test project yet')
         exit 1
+    } elseif ($arg -ceq 'bench' -or $arg -ceq 'profile') {
+        $verb = $arg
+        $skip++
+        break
     } elseif ($arg -eq '--') {
         $skip++
         break
@@ -25,6 +56,62 @@ foreach ($arg in $args) {
 }
 $programArgs = @($args | Select-Object -Skip $skip)
 
+if ($verb) {
+    if ($config -ceq 'debug') {
+        [Console]::Error.WriteLine("./run $verb always uses the release build")
+        exit 1
+    }
+    if ($verb -ceq 'bench' -and $programArgs.Count) {
+        [Console]::Error.WriteLine('./run bench takes no program arguments, run hyperfine yourself for those')
+        exit 1
+    }
+    if ($verb -ceq 'bench') {
+        Need hyperfine https://github.com/sharkdp/hyperfine
+    } else {
+        Need samply https://github.com/mstange/samply
+    }
+    # Always, a stale build would measure old code
+    ./build.ps1 release | ForEach-Object { [Console]::Error.WriteLine($_) }
+    if ($LASTEXITCODE) {
+        exit $LASTEXITCODE
+    }
+    # The executable dotnet builds next to the assembly, which skips the
+    # startup of dotnet run. * is the target framework folder, the newest one,
+    # as an older framework's folder can still be there. Forward slashes,
+    # hyperfine reads a backslash as an escape.
+    $ext = if ($IsWindows) { '.exe' } else { '' }
+    $built = Get-ChildItem "src/{{name_pascal}}/bin/Release/*/{{name_pascal}}$ext" -ErrorAction Ignore |
+        Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $built) {
+        [Console]::Error.WriteLine("./run $verb found no executable in src/{{name_pascal}}/bin/Release, is UseAppHost off?")
+        exit 1
+    }
+    $exe = "src/{{name_pascal}}/bin/Release/$($built.Directory.Name)/{{name_pascal}}$ext"
+    $machine = ([Environment]::MachineName -split '\.')[0]
+    $out = "results/$(Get-Date -Format "yyyy-MM-dd'T'HHmmss")-$machine-$verb"
+    New-Item -ItemType Directory -Force results | Out-Null
+    if ($verb -ceq 'bench') {
+        # -N runs the program without a shell, which would add its own startup
+        Run hyperfine -N --warmup 3 --export-json "$out.json" `
+            --export-markdown "$out.md" $exe
+    }
+    # Makes the runtime list the methods it compiles, so samply can name them.
+    # Put back after, the script runs in the caller's session.
+    $perfMap = $env:DOTNET_PerfMapEnabled
+    $env:DOTNET_PerfMapEnabled = '1'
+    [Console]::Error.WriteLine("DOTNET_PerfMapEnabled=1 samply record -o $out.json -- ./$exe $programArgs")
+    try {
+        # Quoted, some pwsh versions drop a bare -- even before a native command
+        samply record -o "$out.json" '--' "./$exe" @programArgs
+    } finally {
+        $env:DOTNET_PerfMapEnabled = $perfMap
+    }
+    exit $LASTEXITCODE
+}
+
+if (-not $config) {
+    $config = 'debug'
+}
 # dotnet's configurations are capitalized
 $configuration = if ($config -ceq 'release') { 'Release' } else { 'Debug' }
 # MSBuild makes the output folder before compiling, so only the assembly shows

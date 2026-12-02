@@ -43,7 +43,9 @@ switch -CaseSensitive ($config) {
         }
     }
     'release' {
-        $flags = '-O2', '-DNDEBUG'
+        # Debug info and frame pointers let profilers name functions and walk
+        # the call stack. They grow the file, the code runs the same.
+        $flags = '-O2', '-g', '-fno-omit-frame-pointer', '-DNDEBUG'
     }
     'clean' {
         if (Test-Path bin) {

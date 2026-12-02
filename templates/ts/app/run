@@ -4,6 +4,12 @@
 # ./run -- test         pass test to the program instead
 # ./run test [flags]    node --test, which finds files such as *.test.ts
 # ./run release         not available, Node runs index.ts as it is
+# ./run bench           time node index.ts with hyperfine
+# ./run profile [a b]   node --cpu-prof, writes a .cpuprofile to open in
+#                       Chrome DevTools. Only when the program exits on its
+#                       own, Node writes nothing when stopped with Ctrl+C.
+#
+# bench and profile write into results/, named by date, machine and verb.
 set -eu
 
 # Prints a command, then runs it. stderr keeps the program's own output clean.
@@ -12,6 +18,7 @@ run() {
   exec "$@"
 }
 
+verb=
 case ${1-} in
   debug | --) shift ;;
   release)
@@ -22,5 +29,30 @@ case ${1-} in
     shift
     run node --test "$@"
     ;;
+  bench | profile)
+    verb=$1
+    shift
+    ;;
 esac
+
+if [ -n "$verb" ]; then
+  if [ $verb = bench ] && [ $# -gt 0 ]; then
+    echo "./run bench takes no program arguments, run hyperfine yourself for those" >&2
+    exit 1
+  fi
+  if [ $verb = bench ] && ! command -v hyperfine >/dev/null 2>&1; then
+    echo "./run bench needs hyperfine, see https://github.com/sharkdp/hyperfine" >&2
+    exit 1
+  fi
+  machine=$(uname -n)
+  name=$(date +%Y-%m-%dT%H%M%S)-${machine%%.*}-$verb
+  mkdir -p results
+  case $verb in
+    # -N runs node without a shell, which would add its own startup
+    bench) run hyperfine -N --warmup 3 --export-json "results/$name.json" \
+      --export-markdown "results/$name.md" "node index.ts" ;;
+    profile) run node --cpu-prof --cpu-prof-dir=results \
+      "--cpu-prof-name=$name.cpuprofile" index.ts "$@" ;;
+  esac
+fi
 run node index.ts "$@"

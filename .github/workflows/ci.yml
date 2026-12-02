@@ -48,11 +48,14 @@ jobs:
           }
           $llvm >> $env:GITHUB_PATH
 
-      # LuaJIT has no simple Windows package, Lua is only run on Linux and macOS
+      # LuaJIT has no simple Windows package, Lua is only run on Linux and
+      # macOS. hyperfine is for ./run bench.
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y luajit
+        run: sudo apt-get update && sudo apt-get install -y luajit hyperfine
       - if: runner.os == 'macOS'
-        run: brew install luajit
+        run: brew install luajit hyperfine
+      - if: runner.os == 'Windows'
+        run: choco install hyperfine --no-progress -y
 
       - run: go vet ./...
       - run: go test ./...
