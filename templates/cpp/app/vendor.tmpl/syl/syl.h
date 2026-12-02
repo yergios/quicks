@@ -1,5 +1,5 @@
-// Unity builds include this from several files
-#pragma once
+#ifndef SYL_H
+#define SYL_H
 
 #include <stdint.h>
 
@@ -29,3 +29,5 @@ typedef int64_t i64;
 // Decimals
 typedef float r32;
 typedef double r64;
+
+#endif

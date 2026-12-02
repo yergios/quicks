@@ -1,9 +1,4 @@
-/******************************************************************************
- * File: {{name_kebab}}.cpp
- * Author: {{author}}
- * Date: {{date}}
- * Description: Brief description of {{name_kebab}}
- *****************************************************************************/
+// {{name_kebab}}: what it is for, in a line or two
 
 #include <iostream>
 
