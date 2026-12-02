@@ -105,6 +105,29 @@ C and C++ release builds keep debug info and frame pointers, and Go release
 builds keep their symbols, so profiles show function names. That makes the
 files bigger, not slower.
 
+### Formatting
+
+Every project has an `.editorconfig`: two-space indent, four in C# and
+PowerShell scripts and tabs in Go, 80 columns and LF line endings. Editors read
+it, Neovim included, and so do the formatters that can. None of them is needed
+to build or run.
+
+| Files           | Formatter                      | Its config                           |
+| --------------- | ------------------------------ | ------------------------------------ |
+| `c`, `cpp`      | clang-format 23, or clangd     | `.clang-format`, Ryan Fleury's style |
+| `cs`, `cs:file` | CSharpier                      | `.editorconfig`                      |
+| `go`            | gofumpt and goimports          | no config file                       |
+| `js`, `ts`      | Biome, a pinned dev dependency | `biome.json`, formatting only        |
+| `lua`           | StyLua                         | `stylua.toml`                        |
+| `build`, `run`  | shfmt                          | `.editorconfig`                      |
+
+The C and C++ style puts braces on their own lines, the return type of a
+top-level definition above its name and no space in `if(`. `vendor/` keeps the
+style it came with. CI checks the templates with clang-format 23; versions from
+15 read the config too, but may lay code out a little differently. Biome comes
+with `pnpm install`, which `./build` runs for `ts`; run it yourself once in a
+`js` project.
+
 ### Where projects go
 
 ```
