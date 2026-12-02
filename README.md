@@ -70,6 +70,10 @@ Where `./run` builds only a missing binary, run `./build` after editing. C and
 C++ debug builds use AddressSanitizer, except on Windows, where its runtime DLL
 is not on PATH.
 
+Node runs TypeScript by removing the types, so syntax that has to be compiled,
+such as `enum` and `namespace`, is rejected by the type checker. `pnpm dev` runs
+`index.js` or `index.ts` and restarts it when a file changes.
+
 ### Where projects go
 
 ```
@@ -87,19 +91,6 @@ project names.
 `quick` creates the project and opens the editor. `q` is a shell function
 around it that also moves your shell into the project, so you are there after
 closing the editor. Nothing of `quick` keeps running while you edit.
-
-### TypeScript
-
-Node runs `.ts` files directly, so `./build` only installs the dependencies
-and checks types with tsc. Syntax that needs compiling, such as `enum` and
-`namespace`, is rejected by the type checker.
-
-```sh
-./run                  # run
-./build                # install the dependencies, check types
-./run test             # node --test, finds *.test.ts files
-pnpm dev               # run and restart on file changes
-```
 
 ## Install
 
