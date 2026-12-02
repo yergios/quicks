@@ -1,5 +1,3 @@
-// {{name_kebab}}: what it is for, in a line or two
-
 #include <iostream>
 
 #include "syl.h"
