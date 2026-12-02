@@ -1,19 +1,19 @@
 {
-    "compilerOptions": {
-        "target": "es2024",
-        "module": "nodenext",
-        "strict": true,
-        "exactOptionalPropertyTypes": true,
-        "noFallthroughCasesInSwitch": true,
-        "noImplicitOverride": true,
-        "noImplicitReturns": true,
-        "noPropertyAccessFromIndexSignature": true,
-        "noUncheckedSideEffectImports": true,
-        "erasableSyntaxOnly": true,
-        "verbatimModuleSyntax": true,
-        "allowImportingTsExtensions": true,
-        "noEmit": true,
-        "types": ["node"]
-    },
-    "include": ["*.ts"]
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "nodenext",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedSideEffectImports": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["*.ts"]
 }
