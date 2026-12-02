@@ -46,11 +46,14 @@ underneath stay visible.
 ./run release          run the release build
 ./run a b              pass a b to the program
 ./run test             the language's own test runner
+./run bench            time the release build, see below
+./run profile          profile the release build, see below
 ```
 
-When the program's first argument is `debug`, `release` or `test`, put `--`
-before it: `./run -- test`. In PowerShell, quote it: `./run '--' test`. A
-command that means nothing for a language says so and exits 1.
+When the program's first argument is `debug`, `release`, `test`, `bench` or
+`profile`, put `--` before it: `./run -- test`. In PowerShell, quote it:
+`./run '--' test`. A command that means nothing for a language says so and
+exits 1.
 
 PowerShell also splits some arguments before a script sees them: quote flags
 with a colon or a decimal point, such as `'-run:TestName'` or `'-x=1.5'`, and
@@ -73,6 +76,34 @@ is not on PATH.
 Node runs TypeScript by removing the types, so syntax that has to be compiled,
 such as `enum` and `namespace`, is rejected by the type checker. `pnpm dev` runs
 `index.js` or `index.ts` and restarts it when a file changes.
+
+### Bench and profile
+
+`./run bench` times the program, without arguments, with
+[hyperfine](https://github.com/sharkdp/hyperfine). `./run profile a b` profiles
+one run of it with `a b`. Both use the release build and build it first, every
+time, so they never measure old code. `./run debug bench` is refused.
+
+They write into `results/`, named by date, machine and verb, such as
+`2026-12-02T153012-laptop-bench.json`. Git ignores the folder. For other
+hyperfine options, or to compare two builds, run hyperfine yourself.
+
+| Language           | `./run bench`                  | `./run profile`                               |
+| ------------------ | ------------------------------ | --------------------------------------------- |
+| `c`, `cpp`, `go`   | the binary in `bin/release/`   | [samply](https://github.com/mstange/samply)   |
+| `cs`               | the executable dotnet builds   | samply, JIT-compiled methods named on Linux   |
+| `cs:file`          | not available                  | not available                                 |
+| `js`, `ts`         | `node index.js` or `index.ts`  | `node --cpu-prof`, a `.cpuprofile`            |
+| `lua`              | `luajit main.lua`, else `lua`  | `luajit -jp`, a text report; needs LuaJIT     |
+
+samply opens the profile in the Firefox Profiler when the program ends. On
+Linux it needs `sudo sysctl kernel.perf_event_paranoid=1` first. Open a
+`.cpuprofile` in Chrome DevTools, Performance tab. Node writes it only when the
+program exits on its own, not when stopped with Ctrl+C.
+
+C and C++ release builds keep debug info and frame pointers, and Go release
+builds keep their symbols, so profiles show function names. That makes the
+files bigger, not slower.
 
 ### Where projects go
 
@@ -124,6 +155,9 @@ Each language needs its own toolchain:
 | `go`       | Go 1.26+                                                    |
 | `js`, `ts` | Node.js 22.18+ and pnpm                                     |
 | `lua`      | LuaJIT or Lua, StyLua                                       |
+
+`./run bench` needs hyperfine and `./run profile` needs samply, except for
+`js`, `ts` and `lua`. Without them the rest still works.
 
 ## Configuration
 
