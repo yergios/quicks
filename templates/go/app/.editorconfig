@@ -1,0 +1,25 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+max_line_length = 80
+
+# gofumpt indents with tabs. go.mod.tmpl is go.mod inside the quicks repo.
+# The width sets how tabs display and count against max_line_length.
+[{*.go,go.mod,go.mod.tmpl}]
+indent_style = tab
+indent_size = tab
+tab_width = 4
+
+# shfmt reads its style for the build and run scripts from here
+[{build,run}]
+indent_size = 2
+switch_case_indent = true
+
+[*.ps1]
+indent_size = 4
