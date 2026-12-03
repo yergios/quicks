@@ -17,7 +17,8 @@ while [ $# -gt 0 ]; do
       exit 1
       ;;
     bench | profile)
-      echo "./run $1 is not available: dotnet keeps the build output of a single-file program elsewhere" >&2
+      echo "./run $1 is not available:" \
+        "dotnet keeps the build output of a single-file program elsewhere" >&2
       exit 1
       ;;
     --)

@@ -17,7 +17,9 @@ function Run {
     # reached the command as nothing at all
     $command = $args[0]
     $arguments = @($args | Select-Object -Skip 1)
-    $line = ($args | ForEach-Object { if ("$_".Contains(' ')) { "'$_'" } else { "$_" } }) -join ' '
+    $line = ($args | ForEach-Object {
+            if ("$_".Contains(' ')) { "'$_'" } else { "$_" }
+        }) -join ' '
     [Console]::Error.WriteLine($line)
     & $command @arguments
     if ($LASTEXITCODE) {

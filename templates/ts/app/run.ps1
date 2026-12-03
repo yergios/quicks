@@ -30,17 +30,21 @@ $rest = @($args | Select-Object -Skip 1)
 if ($first -ceq 'debug' -or $first -eq '--') {
     Run node index.ts @rest
 } elseif ($first -ceq 'release') {
-    [Console]::Error.WriteLine('./run release is not available: Node runs index.ts as it is')
+    [Console]::Error.WriteLine('./run release is not available: ' +
+        'Node runs index.ts as it is')
     exit 1
 } elseif ($first -ceq 'test') {
     Run node --test @rest
 } elseif ($first -ceq 'bench' -or $first -ceq 'profile') {
     if ($first -ceq 'bench' -and $rest.Count) {
-        [Console]::Error.WriteLine('./run bench takes no program arguments, run hyperfine yourself for those')
+        [Console]::Error.WriteLine('./run bench takes no program arguments, ' +
+            'run hyperfine yourself for those')
         exit 1
     }
-    if ($first -ceq 'bench' -and -not (Get-Command hyperfine -ErrorAction Ignore)) {
-        [Console]::Error.WriteLine('./run bench needs hyperfine, see https://github.com/sharkdp/hyperfine')
+    if ($first -ceq 'bench' -and
+        -not (Get-Command hyperfine -ErrorAction Ignore)) {
+        [Console]::Error.WriteLine('./run bench needs hyperfine, ' +
+            'see https://github.com/sharkdp/hyperfine')
         exit 1
     }
     $machine = ([Environment]::MachineName -split '\.')[0]
@@ -51,7 +55,8 @@ if ($first -ceq 'debug' -or $first -eq '--') {
         Run hyperfine -N --warmup 3 --export-json "results/$name.json" `
             --export-markdown "results/$name.md" 'node index.ts'
     }
-    Run node --cpu-prof '--cpu-prof-dir=results' "--cpu-prof-name=$name.cpuprofile" `
+    Run node --cpu-prof '--cpu-prof-dir=results' `
+        "--cpu-prof-name=$name.cpuprofile" `
         index.ts @rest
 }
 Run node index.ts @args

@@ -36,7 +36,8 @@ switch -CaseSensitive ($config) {
         Run pnpm typecheck
     }
     { $_ -ceq 'release' -or $_ -ceq 'clean' } {
-        [Console]::Error.WriteLine("./build $config is not available: type-checking writes no output")
+        [Console]::Error.WriteLine("./build $config is not available: " +
+            "type-checking writes no output")
         exit 1
     }
     default {

@@ -40,7 +40,8 @@ foreach ($arg in $args) {
     if ($arg -ceq 'debug' -or $arg -ceq 'release') {
         $config = $arg
     } elseif ($arg -ceq 'test') {
-        [Console]::Error.WriteLine('./run test is not available: the solution has no test project yet')
+        [Console]::Error.WriteLine('./run test is not available: ' +
+            'the solution has no test project yet')
         exit 1
     } elseif ($arg -ceq 'bench' -or $arg -ceq 'profile') {
         $verb = $arg
@@ -62,7 +63,8 @@ if ($verb) {
         exit 1
     }
     if ($verb -ceq 'bench' -and $programArgs.Count) {
-        [Console]::Error.WriteLine('./run bench takes no program arguments, run hyperfine yourself for those')
+        [Console]::Error.WriteLine('./run bench takes no program arguments, ' +
+            'run hyperfine yourself for those')
         exit 1
     }
     if ($verb -ceq 'bench') {
@@ -80,13 +82,16 @@ if ($verb) {
     # as an older framework's folder can still be there. Forward slashes,
     # hyperfine reads a backslash as an escape.
     $ext = if ($IsWindows) { '.exe' } else { '' }
-    $built = Get-ChildItem "src/{{name_pascal}}/bin/Release/*/{{name_pascal}}$ext" -ErrorAction Ignore |
+    $built = Get-ChildItem -ErrorAction Ignore `
+        "src/{{name_pascal}}/bin/Release/*/{{name_pascal}}$ext" |
         Sort-Object LastWriteTime | Select-Object -Last 1
     if (-not $built) {
-        [Console]::Error.WriteLine("./run $verb found no executable in src/{{name_pascal}}/bin/Release, is UseAppHost off?")
+        [Console]::Error.WriteLine("./run $verb found no executable in " +
+            "src/{{name_pascal}}/bin/Release, is UseAppHost off?")
         exit 1
     }
-    $exe = "src/{{name_pascal}}/bin/Release/$($built.Directory.Name)/{{name_pascal}}$ext"
+    $framework = $built.Directory.Name
+    $exe = "src/{{name_pascal}}/bin/Release/$framework/{{name_pascal}}$ext"
     $machine = ([Environment]::MachineName -split '\.')[0]
     $out = "results/$(Get-Date -Format "yyyy-MM-dd'T'HHmmss")-$machine-$verb"
     New-Item -ItemType Directory -Force results | Out-Null
@@ -99,7 +104,8 @@ if ($verb) {
     # Put back after, the script runs in the caller's session.
     $perfMap = $env:DOTNET_PerfMapEnabled
     $env:DOTNET_PerfMapEnabled = '1'
-    [Console]::Error.WriteLine("DOTNET_PerfMapEnabled=1 samply record -o $out.json -- ./$exe $programArgs")
+    [Console]::Error.WriteLine("DOTNET_PerfMapEnabled=1 samply record -o " +
+        "$out.json -- ./$exe $programArgs")
     try {
         # Quoted, some pwsh versions drop a bare -- even before a native command
         samply record -o "$out.json" '--' "./$exe" @programArgs
@@ -116,14 +122,17 @@ if (-not $config) {
 $configuration = if ($config -ceq 'release') { 'Release' } else { 'Debug' }
 # MSBuild makes the output folder before compiling, so only the assembly shows
 # that a build succeeded. * is the target framework folder.
-if (-not (Test-Path "src/{{name_pascal}}/bin/$configuration/*/{{name_pascal}}.dll")) {
+$dll = "src/{{name_pascal}}/bin/$configuration/*/{{name_pascal}}.dll"
+if (-not (Test-Path $dll)) {
     # stderr, so a first run's build log does not mix with the program's output
     ./build.ps1 $config | ForEach-Object { [Console]::Error.WriteLine($_) }
     if ($LASTEXITCODE) {
         exit $LASTEXITCODE
     }
 }
-[Console]::Error.WriteLine("dotnet run --no-build -c $configuration --project src/{{name_pascal}} -- $programArgs")
+[Console]::Error.WriteLine("dotnet run --no-build -c $configuration " +
+    "--project src/{{name_pascal}} -- $programArgs")
 # Quoted, some pwsh versions drop a bare -- even before a native command
-dotnet run --no-build -c $configuration --project src/{{name_pascal}} '--' @programArgs
+dotnet run --no-build -c $configuration --project src/{{name_pascal}} `
+    '--' @programArgs
 exit $LASTEXITCODE

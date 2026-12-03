@@ -15,10 +15,12 @@ foreach ($arg in $args) {
     if ($arg -ceq 'debug' -or $arg -ceq 'release') {
         $config = $arg
     } elseif ($arg -ceq 'test') {
-        [Console]::Error.WriteLine('./run test is not available: a single-file program has no tests')
+        [Console]::Error.WriteLine('./run test is not available: ' +
+            'a single-file program has no tests')
         exit 1
     } elseif ($arg -ceq 'bench' -or $arg -ceq 'profile') {
-        [Console]::Error.WriteLine("./run $arg is not available: dotnet keeps the build output of a single-file program elsewhere")
+        [Console]::Error.WriteLine("./run $arg is not available: " +
+            "dotnet keeps the build output of a single-file program elsewhere")
         exit 1
     } elseif ($arg -eq '--') {
         $skip++
@@ -32,7 +34,8 @@ $programArgs = @($args | Select-Object -Skip $skip)
 
 # dotnet's configurations are capitalized
 $configuration = if ($config -ceq 'release') { 'Release' } else { 'Debug' }
-[Console]::Error.WriteLine("dotnet run -c $configuration {{name_kebab}}.cs -- $programArgs")
+[Console]::Error.WriteLine("dotnet run -c $configuration {{name_kebab}}.cs " +
+    "-- $programArgs")
 # Quoted, some pwsh versions drop a bare -- even before a native command
 dotnet run -c $configuration {{name_kebab}}.cs '--' @programArgs
 exit $LASTEXITCODE

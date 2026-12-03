@@ -45,11 +45,13 @@ fi
 
 if [ -n "$verb" ]; then
   if [ $verb = bench ] && [ $# -gt 0 ]; then
-    echo "./run bench takes no program arguments, run hyperfine yourself for those" >&2
+    echo "./run bench takes no program arguments," \
+      "run hyperfine yourself for those" >&2
     exit 1
   fi
   if [ $verb = bench ] && ! command -v hyperfine >/dev/null 2>&1; then
-    echo "./run bench needs hyperfine, see https://github.com/sharkdp/hyperfine" >&2
+    echo "./run bench needs hyperfine," \
+      "see https://github.com/sharkdp/hyperfine" >&2
     exit 1
   fi
   if [ $verb = profile ] && [ $lua != luajit ]; then

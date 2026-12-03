@@ -36,9 +36,13 @@ switch -CaseSensitive ($config) {
         Run dotnet build -c Release
     }
     'clean' {
-        $outputs = @(Get-ChildItem -Directory src | ForEach-Object { Join-Path $_.FullName bin; Join-Path $_.FullName obj } | Where-Object { Test-Path $_ })
+        $outputs = @(Get-ChildItem -Directory src | ForEach-Object {
+                Join-Path $_.FullName bin
+                Join-Path $_.FullName obj
+            } | Where-Object { Test-Path $_ })
         if ($outputs) {
-            [Console]::Error.WriteLine('Remove-Item -Recurse src/*/bin, src/*/obj')
+            [Console]::Error.WriteLine(
+                'Remove-Item -Recurse src/*/bin, src/*/obj')
             Remove-Item -Recurse -Force $outputs
         }
     }

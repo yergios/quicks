@@ -9,6 +9,20 @@ work="$(mktemp -d)"
 # An empty config and no editor, so a developer's own config cannot open one
 export XDG_CONFIG_HOME="$work/config" VISUAL="" EDITOR=""
 
+# The templates' own files stay within the 80 columns their .editorconfig
+# sets. No formatter wraps scripts, comments or XML, so this checks them all,
+# vendor/ aside. A tab counts as 4, the Go template's tab_width.
+long="$(
+  git ls-files -z templates ':!templates/*/*/vendor.tmpl/*' |
+    xargs -0 awk '{ line = $0; gsub(/\t/, "    ", line) }
+      length(line) > 80 { print FILENAME ":" FNR }'
+)"
+if [ -n "$long" ]; then
+  echo "lines over 80 columns:"
+  echo "$long"
+  exit 1
+fi
+
 for lang in c cpp cs cs:file go js ts lua; do
   dir="$work/${lang/:/-}/hello"
   quick "$lang" "$dir" >/dev/null

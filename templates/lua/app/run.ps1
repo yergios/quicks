@@ -29,10 +29,12 @@ $verb = ''
 if ($args[0] -ceq 'debug' -or $args[0] -eq '--') {
     $programArgs = @($args | Select-Object -Skip 1)
 } elseif ($args[0] -ceq 'release') {
-    [Console]::Error.WriteLine('./run release is not available: Lua runs main.lua as it is')
+    [Console]::Error.WriteLine('./run release is not available: ' +
+        'Lua runs main.lua as it is')
     exit 1
 } elseif ($args[0] -ceq 'test') {
-    [Console]::Error.WriteLine('./run test is not available: Lua has no built-in test runner')
+    [Console]::Error.WriteLine('./run test is not available: ' +
+        'Lua has no built-in test runner')
     exit 1
 } elseif ($args[0] -ceq 'bench' -or $args[0] -ceq 'profile') {
     $verb = $args[0]
@@ -50,15 +52,19 @@ $lua = if (Get-Command luajit -ErrorAction Ignore) {
 
 if ($verb) {
     if ($verb -ceq 'bench' -and $programArgs.Count) {
-        [Console]::Error.WriteLine('./run bench takes no program arguments, run hyperfine yourself for those')
+        [Console]::Error.WriteLine('./run bench takes no program arguments, ' +
+            'run hyperfine yourself for those')
         exit 1
     }
-    if ($verb -ceq 'bench' -and -not (Get-Command hyperfine -ErrorAction Ignore)) {
-        [Console]::Error.WriteLine('./run bench needs hyperfine, see https://github.com/sharkdp/hyperfine')
+    if ($verb -ceq 'bench' -and
+        -not (Get-Command hyperfine -ErrorAction Ignore)) {
+        [Console]::Error.WriteLine('./run bench needs hyperfine, ' +
+            'see https://github.com/sharkdp/hyperfine')
         exit 1
     }
     if ($verb -ceq 'profile' -and $lua -cne 'luajit') {
-        [Console]::Error.WriteLine('./run profile needs luajit, plain lua has no profiler')
+        [Console]::Error.WriteLine('./run profile needs luajit, ' +
+            'plain lua has no profiler')
         exit 1
     }
     $machine = ([Environment]::MachineName -split '\.')[0]

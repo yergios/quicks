@@ -40,7 +40,8 @@ foreach ($arg in $args) {
     if ($arg -ceq 'debug' -or $arg -ceq 'release') {
         $config = $arg
     } elseif ($arg -ceq 'test') {
-        [Console]::Error.WriteLine('./run test is not available: C++ has no built-in test runner')
+        [Console]::Error.WriteLine('./run test is not available: ' +
+            'C++ has no built-in test runner')
         exit 1
     } elseif ($arg -ceq 'bench' -or $arg -ceq 'profile') {
         $verb = $arg
@@ -64,7 +65,8 @@ if ($verb) {
         exit 1
     }
     if ($verb -ceq 'bench' -and $programArgs.Count) {
-        [Console]::Error.WriteLine('./run bench takes no program arguments, run hyperfine yourself for those')
+        [Console]::Error.WriteLine('./run bench takes no program arguments, ' +
+            'run hyperfine yourself for those')
         exit 1
     }
     if ($verb -ceq 'bench') {
@@ -86,7 +88,8 @@ if ($verb) {
         Run hyperfine -N --warmup 3 --export-json "$out.json" `
             --export-markdown "$out.md" $exe
     }
-    [Console]::Error.WriteLine("samply record -o $out.json -- ./$exe $programArgs")
+    [Console]::Error.WriteLine("samply record -o $out.json -- ./$exe " +
+        "$programArgs")
     # Quoted, some pwsh versions drop a bare -- even before a native command
     samply record -o "$out.json" '--' "./$exe" @programArgs
     exit $LASTEXITCODE

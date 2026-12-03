@@ -1,6 +1,7 @@
 <Project>
 
-  <!-- Versions live here, PackageReference items in projects have no Version -->
+  <!-- Versions live here, PackageReference items in projects have no
+       Version -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>

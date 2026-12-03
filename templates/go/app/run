@@ -60,7 +60,8 @@ if [ -n "$verb" ]; then
     exit 1
   fi
   if [ $verb = bench ] && [ $# -gt 0 ]; then
-    echo "./run bench takes no program arguments, run hyperfine yourself for those" >&2
+    echo "./run bench takes no program arguments," \
+      "run hyperfine yourself for those" >&2
     exit 1
   fi
   case $verb in
