@@ -139,23 +139,46 @@ refuse c bench x
 refuse js bench x
 refuse cs:file bench
 refuse cs:file profile
-# A stub in place of the browser, first on PATH, shows which file ./run opens
+# ./run serves the page until it is stopped, and tells it to reload when a file
+# changes
 quick web "$work/web/hello" >/dev/null
-mkdir "$work/stub"
-for opener in xdg-open open start; do
-  printf '#!/bin/sh\necho "$1" >"%s"\n' "$work/opened" >"$work/stub/$opener"
-  chmod +x "$work/stub/$opener"
+(cd "$work/web/hello" && exec ./run 8123 >"$work/web/log" 2>&1) &
+server=$!
+trap 'kill $server 2>/dev/null || true' EXIT
+page="$(curl -fsS --retry 10 --retry-delay 1 --retry-connrefused \
+  http://127.0.0.1:8123/)"
+case $page in
+  *"Hello, World!"*"/reload"*) ;;
+  *)
+    echo "web: ./run served the wrong page: $page"
+    exit 1
+    ;;
+esac
+for file in css/style.css js/main.js; do
+  curl -fsS -o /dev/null "http://127.0.0.1:8123/$file"
 done
-(cd "$work/web/hello" && PATH="$work/stub:$PATH" ./run)
-# ./run does not wait for xdg-open
-for _ in 1 2 3 4 5; do
-  [ -s "$work/opened" ] && break
-  sleep 1
-done
-if [ "$(cat "$work/opened")" != index.html ]; then
-  echo "web: ./run did not open index.html"
+if curl -fsS --path-as-is -o /dev/null \
+  http://127.0.0.1:8123/..%2fserver.mjs 2>/dev/null; then
+  echo "web: ./run served a file outside src/"
   exit 1
 fi
+# curl holds the connection open until --max-time, as a page would
+curl -sN --max-time 5 http://127.0.0.1:8123/reload >"$work/web/reload" &
+reload=$!
+sleep 2
+# Replaced, not written into, as some editors save. The second time is the one
+# Node's watch misses on Linux.
+for _ in 1 2; do
+  echo '/* changed */' >"$work/web/new.css"
+  mv "$work/web/new.css" "$work/web/hello/src/css/style.css"
+  sleep 1
+done
+wait $reload || true
+if [ "$(grep -c '^data: reload' "$work/web/reload")" -lt 2 ]; then
+  echo "web: ./run did not announce both changes to a file"
+  exit 1
+fi
+kill $server
 echo "web: ok"
 refuse web release
 refuse web test

@@ -1,13 +1,10 @@
-# ./run             open index.html in the default browser (./run debug is the
-#                   same). Reload the page there after editing.
+# ./run             serve src/ at http://127.0.0.1:8000 and reload the page when
+#                   a file changes, until Ctrl+C (./run debug is the same)
+# ./run 3000        same on port 3000
 # ./run release     not available, there is no build
 # ./run test        not available, a page has no built-in test runner
 # ./run bench       not available, use the browser's developer tools
 # ./run profile     not available, use the browser's developer tools
-#
-# The page is opened as a file, without a server. Browsers refuse import and
-# fetch of local files there. Once the page needs them, serve the folder, for
-# example with python3 -m http.server.
 $ErrorActionPreference = 'Stop'
 
 $first = $args[0]
@@ -21,9 +18,9 @@ if ($reason) {
     [Console]::Error.WriteLine("./run $first is not available: $reason")
     exit 1
 }
-if ($args.Count -and $first -cne 'debug') {
-    [Console]::Error.WriteLine('usage: ./run [debug]')
-    exit 2
-}
-[Console]::Error.WriteLine('Invoke-Item index.html')
-Invoke-Item index.html
+$skip = if ($first -ceq 'debug') { 1 } else { 0 }
+# Always an array, a single splatted value can be dropped
+$serverArgs = @($args | Select-Object -Skip $skip)
+[Console]::Error.WriteLine("node server.mjs $serverArgs")
+node server.mjs @serverArgs
+exit $LASTEXITCODE

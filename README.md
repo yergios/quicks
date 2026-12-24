@@ -70,7 +70,7 @@ numbers with leading zeros, such as `'007'`.
 | `js`       | not available                                    | `node index.js`                      | `node --test`   |
 | `ts`       | `pnpm install`, then tsc                         | `node index.ts`, after one `./build` | `node --test`   |
 | `lua`      | not available                                    | `luajit main.lua`, else `lua`        | not available   |
-| `web`      | not available                                    | opens `index.html` in the browser    | not available   |
+| `web`      | not available                                    | `node server.mjs`, serves `src/`     | not available   |
 
 Where `./run` builds only a missing binary, run `./build` after editing. C and
 C++ debug builds use AddressSanitizer, except on Windows, where its runtime DLL
@@ -79,6 +79,11 @@ is not on PATH.
 Node runs TypeScript by removing the types, so syntax that has to be compiled,
 such as `enum` and `namespace`, is rejected by the type checker. `pnpm dev` runs
 `index.js` or `index.ts` and restarts it when a file changes.
+
+For `web`, `./run` serves `src/` at `http://127.0.0.1:8000`, only to your own
+machine, and reloads the page when a file changes. `./run 3000` uses another
+port, Ctrl+C stops it. `src/` is all there is to deploy: `server.mjs` has no
+dependencies and is for development only.
 
 ### Bench and profile
 
@@ -183,7 +188,7 @@ Each language needs its own toolchain:
 | `go`       | Go 1.26+                                                    |
 | `js`, `ts` | Node.js 22.18+ and pnpm                                     |
 | `lua`      | LuaJIT or Lua, StyLua                                       |
-| `web`      | a browser                                                   |
+| `web`      | Node.js 22.18+                                              |
 
 `./run bench` needs hyperfine and `./run profile` needs samply, except for
 `js`, `ts` and `lua`. Without them the rest still works.

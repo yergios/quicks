@@ -196,11 +196,29 @@ Refuse c bench x
 Refuse js bench x
 Refuse cs:file bench
 Refuse cs:file profile
-# Refusals only, opening the page would start a real browser on Windows
-quick web (Join-Path $work 'web' 'hello') | Out-Null
+# ./run.ps1 serves the page until it is stopped, so it needs its own process
+$dir = Join-Path $work 'web' 'hello'
+quick web $dir | Out-Null
 if ($LASTEXITCODE) {
     throw 'quick web failed'
 }
+$server = Start-Process pwsh '-NoProfile', '-File', 'run.ps1', '8124' -WorkingDirectory $dir -PassThru
+try {
+    # Its own retries only cover HTTP errors, not a server that is still
+    # starting, which throws
+    $page = $null
+    for ($i = 0; -not $page -and $i -lt 15; $i++) {
+        Start-Sleep 1
+        try { $page = Invoke-WebRequest http://127.0.0.1:8124/ } catch { }
+    }
+    if ($page.Content -notmatch 'Hello, World!') {
+        throw "web: ./run.ps1 served the wrong page: $($page.Content)"
+    }
+} finally {
+    # With its children, node is one
+    $server.Kill($true)
+}
+'web: ok'
 Refuse web release
 Refuse web test
 Refuse web bench

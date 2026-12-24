@@ -1,14 +1,11 @@
 #!/bin/sh
-# ./run             open index.html in the default browser (./run debug is the
-#                   same). Reload the page there after editing.
+# ./run             serve src/ at http://127.0.0.1:8000 and reload the page when
+#                   a file changes, until Ctrl+C (./run debug is the same)
+# ./run 3000        same on port 3000
 # ./run release     not available, there is no build
 # ./run test        not available, a page has no built-in test runner
 # ./run bench       not available, use the browser's developer tools
 # ./run profile     not available, use the browser's developer tools
-#
-# The page is opened as a file, without a server. Browsers refuse import and
-# fetch of local files there. Once the page needs them, serve the folder, for
-# example with python3 -m http.server.
 set -eu
 
 # Prints a command, then runs it
@@ -18,7 +15,7 @@ run() {
 }
 
 case ${1-} in
-  '' | debug) ;;
+  debug) shift ;;
   release)
     echo "./run release is not available: a page has no build" >&2
     exit 1
@@ -31,24 +28,5 @@ case ${1-} in
     echo "./run $1 is not available: use the browser's developer tools" >&2
     exit 1
     ;;
-  *)
-    echo "usage: ./run [debug]" >&2
-    exit 2
-    ;;
 esac
-
-# Where xdg-open does not know the desktop, it stays until the browser closes.
-# In the background it neither holds the terminal nor passes Ctrl+C on.
-if command -v xdg-open >/dev/null 2>&1; then
-  echo "xdg-open index.html" >&2
-  nohup xdg-open index.html >/dev/null 2>&1 &
-  exit
-fi
-# open is macOS, start comes with Git Bash
-for opener in open start; do
-  if command -v $opener >/dev/null 2>&1; then
-    run $opener index.html
-  fi
-done
-echo "./run found no xdg-open, open index.html in a browser yourself" >&2
-exit 1
+run node server.mjs "$@"
