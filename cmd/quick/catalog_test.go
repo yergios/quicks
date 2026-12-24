@@ -12,7 +12,7 @@ func TestEmbeddedTemplates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"c", "cpp", "cs", "go", "js", "lua", "ts"}
+	want := []string{"c", "cpp", "cs", "go", "js", "lua", "ts", "web"}
 	if len(langs) != len(want) {
 		t.Fatalf("got %d languages, want %d", len(langs), len(want))
 	}

@@ -196,6 +196,14 @@ Refuse c bench x
 Refuse js bench x
 Refuse cs:file bench
 Refuse cs:file profile
+# Refusals only, opening the page would start a real browser on Windows
+quick web (Join-Path $work 'web' 'hello') | Out-Null
+if ($LASTEXITCODE) {
+    throw 'quick web failed'
+}
+Refuse web release
+Refuse web test
+Refuse web bench
 'bench and profile: ok'
 # The runner exits the step with $LASTEXITCODE, still 1 from the last refusal
 exit 0

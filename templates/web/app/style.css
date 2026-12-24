@@ -1,0 +1,74 @@
+/* Normalization: evens out browser defaults that most pages have to undo */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Not on dialogs and popovers, the browser centers them with margin: auto.
+   :where keeps the rule as weak as the browser's own. */
+:where(:not(dialog, [popover])) {
+  margin: 0;
+}
+
+html {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  /* Stops iOS from enlarging text in landscape */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  line-height: 1.2;
+}
+
+/* Block removes the gap that inline images leave below themselves */
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* Keeps the aspect ratio when max-width shrinks a sized image or video. Only
+   with a width, so that height="40" alone still works. */
+:where(img[width], video[width]) {
+  height: auto;
+}
+
+/* Any display rule, such as block above, would show hidden elements again.
+   until-found has to stay findable by the browser's page search. */
+[hidden]:where(:not([hidden="until-found"])) {
+  display: none !important;
+}
+
+/* Form controls do not inherit the page's font by default */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+/* Page */
+
+body {
+  max-width: 65ch;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}

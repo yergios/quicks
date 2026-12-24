@@ -23,7 +23,7 @@ if [ -n "$long" ]; then
   exit 1
 fi
 
-for lang in c cpp cs cs:file go js ts lua; do
+for lang in c cpp cs cs:file go js ts lua web; do
   dir="$work/${lang/:/-}/hello"
   quick "$lang" "$dir" >/dev/null
   cd "$dir"
@@ -52,6 +52,9 @@ for lang in c cpp cs cs:file go js ts lua; do
       pnpm exec biome format .
       ;;
     lua) stylua --check . ;;
+    # No package.json to pin biome in, so the version is the one its biome.json
+    # names
+    web) pnpm dlx @biomejs/biome@2.6.9 format . ;;
   esac
   echo "$lang: formatted"
 done

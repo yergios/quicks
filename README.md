@@ -21,8 +21,10 @@ q <language>[:<template>] <name|path>
 | `q js hello`      | Node.js ES module project, pnpm       |
 | `q ts hello`      | TypeScript run directly by Node, pnpm |
 | `q lua hello`     | LuaJIT script with StyLua config      |
+| `q web hello`     | Plain HTML, CSS and JavaScript page   |
 
-Language aliases: `c++`, `cxx`, `csharp`, `golang`, `javascript`, `typescript`.
+Language aliases: `c++`, `cxx`, `csharp`, `golang`, `javascript`, `typescript`,
+`html`.
 Without `:<template>` the language's default template is used.
 
 ```
@@ -68,6 +70,7 @@ numbers with leading zeros, such as `'007'`.
 | `js`       | not available                                    | `node index.js`                      | `node --test`   |
 | `ts`       | `pnpm install`, then tsc                         | `node index.ts`, after one `./build` | `node --test`   |
 | `lua`      | not available                                    | `luajit main.lua`, else `lua`        | not available   |
+| `web`      | not available                                    | opens `index.html` in the browser    | not available   |
 
 Where `./run` builds only a missing binary, run `./build` after editing. C and
 C++ debug builds use AddressSanitizer, except on Windows, where its runtime DLL
@@ -95,6 +98,7 @@ hyperfine options, or to compare two builds, run hyperfine yourself.
 | `cs:file`          | not available                  | not available                                 |
 | `js`, `ts`         | `node index.js` or `index.ts`  | `node --cpu-prof`, a `.cpuprofile`            |
 | `lua`              | `luajit main.lua`, else `lua`  | `luajit -jp`, a text report; needs LuaJIT     |
+| `web`              | not available                  | not available                                 |
 
 samply opens the profile in the Firefox Profiler when the program ends. On
 Linux it needs `sudo sysctl kernel.perf_event_paranoid=1` first. Open a
@@ -119,6 +123,7 @@ to build or run.
 | `go`            | gofumpt and goimports          | no config file                       |
 | `js`, `ts`      | Biome, a pinned dev dependency | `biome.json`, formatting only        |
 | `lua`           | StyLua                         | `stylua.toml`                        |
+| `web`           | Biome, installed by you        | `biome.json`, formatting only        |
 | `build`, `run`  | shfmt                          | `.editorconfig`                      |
 
 The C and C++ style puts braces on their own lines, the return type of a
@@ -178,6 +183,7 @@ Each language needs its own toolchain:
 | `go`       | Go 1.26+                                                    |
 | `js`, `ts` | Node.js 22.18+ and pnpm                                     |
 | `lua`      | LuaJIT or Lua, StyLua                                       |
+| `web`      | a browser                                                   |
 
 `./run bench` needs hyperfine and `./run profile` needs samply, except for
 `js`, `ts` and `lua`. Without them the rest still works.

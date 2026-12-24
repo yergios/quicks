@@ -139,4 +139,25 @@ refuse c bench x
 refuse js bench x
 refuse cs:file bench
 refuse cs:file profile
+# A stub in place of the browser, first on PATH, shows which file ./run opens
+quick web "$work/web/hello" >/dev/null
+mkdir "$work/stub"
+for opener in xdg-open open start; do
+  printf '#!/bin/sh\necho "$1" >"%s"\n' "$work/opened" >"$work/stub/$opener"
+  chmod +x "$work/stub/$opener"
+done
+(cd "$work/web/hello" && PATH="$work/stub:$PATH" ./run)
+# ./run does not wait for xdg-open
+for _ in 1 2 3 4 5; do
+  [ -s "$work/opened" ] && break
+  sleep 1
+done
+if [ "$(cat "$work/opened")" != index.html ]; then
+  echo "web: ./run did not open index.html"
+  exit 1
+fi
+echo "web: ok"
+refuse web release
+refuse web test
+refuse web bench
 echo "bench and profile: ok"

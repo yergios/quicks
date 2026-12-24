@@ -1,0 +1,5 @@
+#!/bin/sh
+# The browser loads the files as they are, there is nothing to build. This
+# script is here so every quick project answers ./build.
+echo "./build is not available: the browser loads the files as they are" >&2
+exit 1
