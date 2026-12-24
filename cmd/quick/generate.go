@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io/fs"
 	"os"
 	"path"
@@ -62,6 +63,16 @@ func jsonEscaped(vars map[string]string) map[string]string {
 	for key, value := range vars {
 		quoted, _ := json.Marshal(value)
 		escaped[key] = string(quoted[1 : len(quoted)-1])
+	}
+	return escaped
+}
+
+// htmlEscaped escapes the values for use in HTML, where a project named R&D
+// would otherwise put a bare & into the page title.
+func htmlEscaped(vars map[string]string) map[string]string {
+	escaped := make(map[string]string, len(vars))
+	for key, value := range vars {
+		escaped[key] = html.EscapeString(value)
 	}
 	return escaped
 }
@@ -196,8 +207,11 @@ func generate(fsys fs.FS, t *template, dir string, vars map[string]string) (stri
 			return err
 		}
 		fileVars := vars
-		if path.Ext(out) == ".json" {
+		switch path.Ext(out) {
+		case ".json":
 			fileVars = jsonEscaped(vars)
+		case ".html":
+			fileVars = htmlEscaped(vars)
 		}
 		text, err := render(string(data), fileVars)
 		if err != nil {

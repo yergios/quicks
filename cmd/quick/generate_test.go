@@ -157,6 +157,33 @@ func TestGenerateAllTemplates(t *testing.T) {
 	}
 }
 
+// Only .json and .html files escape the values, each in its own way
+func TestGenerateEscapesValues(t *testing.T) {
+	fsys := fstest.MapFS{
+		"t/a.html": {Data: []byte("<title>{{name}}</title>")},
+		"t/a.json": {Data: []byte(`{"name": "{{name}}"}`)},
+		"t/a.txt":  {Data: []byte("{{name}}")},
+	}
+	dir := filepath.Join(t.TempDir(), "p")
+	vars := map[string]string{"name": `R&D "x"`}
+	if _, err := generate(fsys, &template{entry: "a.txt", dir: "t"}, dir, vars); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{
+		"a.html": "<title>R&amp;D &#34;x&#34;</title>",
+		"a.json": `{"name": "R\u0026D \"x\""}`,
+		"a.txt":  `R&D "x"`,
+	} {
+		got, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != want {
+			t.Errorf("%s = %s, want %s", name, got, want)
+		}
+	}
+}
+
 func TestGenerateMakesScriptsExecutable(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Windows has no execute bits")
